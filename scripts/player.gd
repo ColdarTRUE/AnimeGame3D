@@ -914,6 +914,10 @@ func _respawn_player() -> void:
 	_kill_ragdoll_tween()
 	_hide_blood_puddle()
 	_set_desaturation(0.0)
+	is_sitting = false
+	is_sit_transitioning = false
+	_current_seat = null
+	collision_shape.disabled = false
 
 	if physical_bone_simulator:
 		physical_bone_simulator.physical_bones_stop_simulation()
@@ -1269,7 +1273,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Obrót kamery myszą
 	if not is_dead and event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		var sens := mouse_sensitivity * (zoom_mouse_sensitivity_scale if _is_fov_zooming() else 1.0)
-		if _camera_mode == CameraMode.ORBIT:
+		if _camera_mode == CameraMode.ORBIT or is_sitting or is_sit_transitioning:
 			head.rotation.y -= event.relative.x * sens
 		else:
 			rotate_y(-event.relative.x * sens)
@@ -1379,7 +1383,9 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	
+	if is_sitting or is_sit_transitioning:
+		velocity = Vector3.ZERO
+		return
 	if is_dead or _is_waking_intro:
 		velocity = Vector3.ZERO
 		return
