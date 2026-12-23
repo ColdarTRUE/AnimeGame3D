@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cufrrs7i6v7q8"]
+
+[ext_resource type="Shader" uid="uid://ct0cx3bbdj7p6" path="res://shaders/anime_outline.gdshader" id="1_outline"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_outline")
+shader_parameter/outline_color = Color(0.03, 0.025, 0.04, 1)
+shader_parameter/outline_width = 0.0035

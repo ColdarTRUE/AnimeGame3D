@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://dsytbfs5acqct"]
+
+[ext_resource type="PackedScene" uid="uid://vojx43q7pq1i" path="res://models/Magician.vrm" id="1_ig7tw"]
+[ext_resource type="PackedScene" uid="uid://cdk6x7uxx8in8" path="res://scenes/player.tscn" id="2_0xm2m"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_0xm2m"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_h2yge"]
+sky_material = SubResource("ProceduralSkyMaterial_0xm2m")
+
+[sub_resource type="Environment" id="Environment_1bvp3"]
+background_mode = 2
+sky = SubResource("Sky_h2yge")
+glow_enabled = true
+
+[node name="Node3D" type="Node3D" unique_id=1304508742]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=400865206]
+environment = SubResource("Environment_1bvp3")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=190302766]
+transform = Transform3D(-0.2682287, -0.8604542, 0.43321112, -0.49992386, 0.50872624, 0.70090926, -0.8234862, -0.028568566, -0.56661654, 3.6014957, 5.5016575, 0)
+shadow_enabled = true
+
+[node name="Magician" parent="." unique_id=1573819396 instance=ExtResource("1_ig7tw")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.010993004, 0, 0)
+
+[node name="CSGBox3D" type="CSGBox3D" parent="." unique_id=863935712]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+use_collision = true
+size = Vector3(12, 0.2, 14)
+
+[node name="Player" parent="." unique_id=1048714225 instance=ExtResource("2_0xm2m")]

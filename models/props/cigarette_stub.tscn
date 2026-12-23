@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://c6cigstub2026"]
+
+[ext_resource type="PackedScene" uid="uid://7p0opqre8o3y" path="res://models/props/cigars_and_cigarettes.glb" id="1_glb"]
+[ext_resource type="Material" uid="uid://c6cigmat2026" path="res://models/props/cigarette_props_material.tres" id="2_mat"]
+[ext_resource type="Script" path="res://scripts/cig_prop_mesh.gd" id="3_mesh_script"]
+
+[node name="CigaretteStub" type="Node3D" unique_id=1899100301]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1899100302]
+script = ExtResource("3_mesh_script")
+source_glb = ExtResource("1_glb")
+target_mesh_node = "Object_10"
+fallback_mesh_name = "Object_3"
+target_scale = 0.056
+prop_material = ExtResource("2_mat")

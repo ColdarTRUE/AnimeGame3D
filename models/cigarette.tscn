@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://cq7unj2wqvfvu"]
+
+[ext_resource type="PackedScene" uid="uid://7p0opqre8o3y" path="res://models/props/cigars_and_cigarettes.glb" id="1_otoc8"]
+
+[node name="Sketchfab_Scene" unique_id=1549805976 instance=ExtResource("1_otoc8")]
+
+[node name="Cylinder_0" parent="Sketchfab_model/root/GLTF_SceneRootNode" parent_id_path=PackedInt32Array(1060453994) index="0" unique_id=1651591795]
+visible = false
+
+[node name="Cylinder_002_2" parent="Sketchfab_model/root/GLTF_SceneRootNode" parent_id_path=PackedInt32Array(1060453994) index="2" unique_id=536092381]
+visible = false
+
+[node name="Cylinder_003_3" parent="Sketchfab_model/root/GLTF_SceneRootNode" parent_id_path=PackedInt32Array(1060453994) index="3" unique_id=1377863620]
+visible = false
+
+[node name="Cylinder_004_4" parent="Sketchfab_model/root/GLTF_SceneRootNode" parent_id_path=PackedInt32Array(1060453994) index="4" unique_id=1433736430]
+visible = false
+
+[node name="Cylinder_005_5" parent="Sketchfab_model/root/GLTF_SceneRootNode" parent_id_path=PackedInt32Array(1060453994) index="5" unique_id=1683931663]
+visible = false
+
+[node name="Cylinder_006_6" parent="Sketchfab_model/root/GLTF_SceneRootNode" parent_id_path=PackedInt32Array(1060453994) index="6" unique_id=701610982]
+visible = false
+
+[node name="Cube_7" parent="Sketchfab_model/root/GLTF_SceneRootNode" parent_id_path=PackedInt32Array(1060453994) index="7" unique_id=606541603]
+visible = false
+
+[node name="Cylinder_007_8" parent="Sketchfab_model/root/GLTF_SceneRootNode" parent_id_path=PackedInt32Array(1060453994) index="8" unique_id=1507866628]
+visible = false

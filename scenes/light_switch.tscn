@@ -1,0 +1,64 @@
+[gd_scene format=3 uid="uid://c6lswitch2026"]
+
+[ext_resource type="Script" path="res://scripts/light_switch.gd" id="1_light_switch"]
+[ext_resource type="Material" uid="uid://cufrrs7i6v7q8" path="res://materials/env_outline.tres" id="2_env_outline"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_plate"]
+next_pass = ExtResource("2_env_outline")
+albedo_color = Color(0.93, 0.93, 0.9, 1)
+roughness = 0.42
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rocker"]
+next_pass = ExtResource("2_env_outline")
+albedo_color = Color(0.98, 0.98, 0.96, 1)
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_led"]
+albedo_color = Color(0.35, 0.72, 1, 1)
+emission_enabled = true
+emission = Color(0.35, 0.72, 1, 1)
+emission_energy_multiplier = 1.1
+
+[sub_resource type="BoxMesh" id="BoxMesh_plate"]
+material = SubResource("StandardMaterial3D_plate")
+size = Vector3(0.11, 0.14, 0.016)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rocker"]
+material = SubResource("StandardMaterial3D_rocker")
+size = Vector3(0.058, 0.082, 0.016)
+
+[sub_resource type="BoxMesh" id="BoxMesh_led"]
+material = SubResource("StandardMaterial3D_led")
+size = Vector3(0.014, 0.007, 0.006)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_switch"]
+size = Vector3(0.14, 0.18, 0.07)
+
+[node name="LightSwitch" type="StaticBody3D" unique_id=1898300100]
+collision_mask = 0
+script = ExtResource("1_light_switch")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1898300101]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.02)
+shape = SubResource("BoxShape3D_switch")
+
+[node name="Backplate" type="MeshInstance3D" parent="." unique_id=1898300102]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.008)
+mesh = SubResource("BoxMesh_plate")
+
+[node name="RockerPivot" type="Node3D" parent="." unique_id=1898300103]
+transform = Transform3D(1, 0, 0, 0, 0.970296, 0.241922, 0, -0.241922, 0.970296, 0, 0, 0.018)
+
+[node name="RockerMesh" type="MeshInstance3D" parent="RockerPivot" unique_id=1898300104]
+mesh = SubResource("BoxMesh_rocker")
+
+[node name="IndicatorLED" type="MeshInstance3D" parent="." unique_id=1898300105]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.052, 0.017)
+visible = false
+cast_shadow = 0
+mesh = SubResource("BoxMesh_led")
+
+[node name="SwitchAudio" type="AudioStreamPlayer3D" parent="." unique_id=1898300106]
+attenuation_model = 3
+volume_db = -12.0
+bus = &"SFX"

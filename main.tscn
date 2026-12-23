@@ -1,0 +1,1081 @@
+[gd_scene format=3 uid="uid://dsytbfs5acqct"]
+
+[ext_resource type="PackedScene" uid="uid://vojx43q7pq1i" path="res://models/Magician.vrm" id="1_ig7tw"]
+[ext_resource type="PackedScene" uid="uid://cdk6x7uxx8in8" path="res://scenes/player.tscn" id="2_0xm2m"]
+[ext_resource type="Animation" uid="uid://r8dh0han3d4q" path="res://animations/idle_anim.res" id="2_h2yge"]
+[ext_resource type="Script" uid="uid://ubml3jgdgquu" path="res://look_at_modifier_3d.gd" id="3_1bvp3"]
+[ext_resource type="Script" uid="uid://cvymjyldjfjap" path="res://scripts/outfit_switcher.gd" id="3_dg77c"]
+[ext_resource type="AnimationLibrary" uid="uid://balgnsakghgcq" path="res://animations/Salute.fbx" id="5_7mycd"]
+[ext_resource type="Script" uid="uid://d611modesyyq" path="res://talk_area.gd" id="5_lquwl"]
+[ext_resource type="PackedScene" uid="uid://dau1lv332xeth" path="res://scenes/room.tscn" id="6_room"]
+[ext_resource type="Script" uid="uid://ceqhcatbrtom5" path="res://scripts/eye_look_modifier_3d.gd" id="17_eyelook"]
+[ext_resource type="Script" uid="uid://cwvjku7tik4ls" path="res://scripts/room_ambient_player.gd" id="18_ambient"]
+[ext_resource type="Script" uid="uid://sihujjul0bx1" path="res://scripts/wardrobe_menu.gd" id="19_wardrobe_ui"]
+[ext_resource type="Script" uid="uid://23vav6npcxjp" path="res://scripts/lighting_controller.gd" id="20_lighting"]
+[ext_resource type="AudioStream" uid="uid://ne8sfil5f30n" path="res://scenes/apalonbeats-game-streaming-652046.mp3" id="21_room_music"]
+[ext_resource type="PackedScene" uid="uid://cbfaqpfbu5cf" path="res://scenes/pause_menu.tscn" id="22_pause_menu"]
+[ext_resource type="AnimationLibrary" uid="uid://kb0bt7lix1wh" path="res://animations/Walking.fbx" id="23_walk"]
+[ext_resource type="Script" path="res://addons/controller_icons/objects/ControllerIconTexture.gd" id="24_ctrl_icon"]
+
+[sub_resource type="Texture2D" id="Texture2D_icon_interact"]
+resource_local_to_scene = false
+resource_name = ""
+script = ExtResource("24_ctrl_icon")
+path = "interact"
+show_mode = 0
+force_type = 0
+
+[sub_resource type="Texture2D" id="Texture2D_icon_follow"]
+resource_local_to_scene = false
+resource_name = ""
+script = ExtResource("24_ctrl_icon")
+path = "npc_follow"
+show_mode = 0
+force_type = 0
+
+[sub_resource type="Texture2D" id="Texture2D_icon_day_night"]
+resource_local_to_scene = false
+resource_name = ""
+script = ExtResource("24_ctrl_icon")
+path = "toggle_day_night"
+show_mode = 0
+force_type = 0
+
+[sub_resource type="Texture2D" id="Texture2D_icon_cancel"]
+resource_local_to_scene = false
+resource_name = ""
+script = ExtResource("24_ctrl_icon")
+path = "ui_cancel_menu"
+show_mode = 0
+force_type = 0
+
+[sub_resource type="Environment" id="Environment_1bvp3"]
+background_mode = 1
+background_color = Color(0.018, 0.026, 0.058, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.52, 0.78, 1)
+ambient_light_energy = 0.085
+tonemap_mode = 3
+glow_enabled = true
+glow_intensity = 0.22
+glow_bloom = 0.05
+glow_hdr_threshold = 1.35
+fog_enabled = true
+fog_light_color = Color(0.035, 0.048, 0.095, 1)
+fog_density = 0.012
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_h2yge"]
+_data = {
+&"idle_anim": ExtResource("2_h2yge")
+}
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_1bvp3"]
+height = 2.2
+radius = 1.15
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_lquwl"]
+radius = 0.25
+height = 1.75
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_272bh"]
+bg_color = Color(0.06, 0.07, 0.14, 0.86)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.65, 0.92, 0.78)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_choice_normal"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.06, 0.07, 0.15, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.56, 0.85, 0.72)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_choice_pressed"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.2, 0.25, 0.46, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.88, 0.94, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_choice_hover"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.14, 0.18, 0.34, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.75, 0.85, 1, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="Node3D" type="Node3D" unique_id=1304508742]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=400865206]
+environment = SubResource("Environment_1bvp3")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=190302766]
+transform = Transform3D(-0.9577872, 0.15026112, -0.24508213, 0, 0.8525244, 0.52268726, 0.2874781, 0.5006231, -0.8165371, 3.6014957, 5.5016575, 0)
+visible = false
+light_color = Color(1, 0.94, 0.85, 1)
+light_energy = 1.6
+shadow_enabled = true
+directional_shadow_max_distance = 15.0
+
+[node name="Player" parent="." unique_id=1048714225 instance=ExtResource("2_0xm2m")]
+transform = Transform3D(1.0000001, 0, 0, 0, 1, 0, 0, 0, 1.0000001, 0.35, 0, 0.35)
+
+[node name="Magician" parent="." unique_id=194325796 node_paths=PackedStringArray("outfits", "look_target") instance=ExtResource("1_ig7tw")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
+script = ExtResource("3_dg77c")
+outfits = [NodePath("GeneralSkeleton/Body_ColoredEyebrows"), NodePath("GeneralSkeleton/Body_BaseWhiteColored"), NodePath("GeneralSkeleton/Body_BathTowelColored"), NodePath("GeneralSkeleton/Body_SchoolDayColored")]
+auto_turn_to_target = true
+look_target = NodePath("../Player/EyeTarget")
+enable_npc_follow = true
+
+[node name="Face" parent="Magician/GeneralSkeleton" parent_id_path=PackedInt32Array(194325796, 1114984333) index="37" unique_id=732954788]
+layers = 2
+
+[node name="Body" parent="Magician/GeneralSkeleton" parent_id_path=PackedInt32Array(194325796, 1114984333) index="38" unique_id=1255347600]
+layers = 2
+
+[node name="Hair" parent="Magician/GeneralSkeleton" parent_id_path=PackedInt32Array(194325796, 1114984333) index="39" unique_id=1292411633]
+layers = 2
+
+[node name="LookAtModifier3D" type="LookAtModifier3D" parent="Magician/GeneralSkeleton" parent_id_path=PackedInt32Array(194325796, 1114984333) index="40" unique_id=1997850967 node_paths=PackedStringArray("look_target")]
+target_node = NodePath("../../../Player/EyeTarget")
+bone_name = "Head"
+bone = 10
+duration = 0.35
+transition_type = 1
+ease_type = 2
+use_angle_limitation = true
+symmetry_limitation = true
+primary_limit_angle = 0.9599311
+primary_damp_threshold = 0.8
+secondary_limit_angle = 0.4363323
+secondary_damp_threshold = 0.8
+script = ExtResource("3_1bvp3")
+look_target = NodePath("../../../Player/EyeTarget")
+
+[node name="EyeLookModifier3D" type="SkeletonModifier3D" parent="Magician/GeneralSkeleton" parent_id_path=PackedInt32Array(194325796, 1114984333) index="41" unique_id=1510000201 node_paths=PackedStringArray("look_target", "head_look_modifier")]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
+script = ExtResource("17_eyelook")
+look_target = NodePath("../../../Player/EyeTarget")
+head_look_modifier = NodePath("../LookAtModifier3D")
+
+[node name="SpringBoneSimulator3D" type="SpringBoneSimulator3D" parent="Magician/GeneralSkeleton" parent_id_path=PackedInt32Array(194325796, 1114984333) index="42" unique_id=1731596206]
+setting_count = 19
+settings/0/root_bone_name = "J_Sec_Hair1_01"
+settings/0/root_bone = 13
+settings/0/end_bone_name = "J_Sec_Hair3_01"
+settings/0/end_bone = 15
+settings/0/extend_end_bone = false
+settings/0/center_from = 0
+settings/0/individual_config = false
+settings/0/rotation_axis = 3
+settings/0/radius/value = 0.02
+settings/0/radius/damping_curve = null
+settings/0/stiffness/value = 0.802
+settings/0/stiffness/damping_curve = null
+settings/0/drag/value = 0.4
+settings/0/drag/damping_curve = null
+settings/0/gravity/value = 0.0
+settings/0/gravity/damping_curve = null
+settings/0/gravity/direction = Vector3(0, -1, 0)
+settings/0/joints/0/bone_name = "J_Sec_Hair1_01"
+settings/0/joints/0/bone = 13
+settings/0/joints/1/bone_name = "J_Sec_Hair2_01"
+settings/0/joints/1/bone = 14
+settings/0/joints/2/bone_name = "J_Sec_Hair3_01"
+settings/0/joints/2/bone = 15
+settings/0/enable_all_child_collisions = true
+settings/0/exclude_collision_count = 0
+settings/1/root_bone_name = "J_Sec_Hair1_02"
+settings/1/root_bone = 16
+settings/1/end_bone_name = "J_Sec_Hair3_02"
+settings/1/end_bone = 18
+settings/1/extend_end_bone = false
+settings/1/center_from = 0
+settings/1/individual_config = false
+settings/1/rotation_axis = 3
+settings/1/radius/value = 0.02
+settings/1/radius/damping_curve = null
+settings/1/stiffness/value = 0.628
+settings/1/stiffness/damping_curve = null
+settings/1/drag/value = 0.4
+settings/1/drag/damping_curve = null
+settings/1/gravity/value = 0.0
+settings/1/gravity/damping_curve = null
+settings/1/gravity/direction = Vector3(0, -1, 0)
+settings/1/joints/0/bone_name = "J_Sec_Hair1_02"
+settings/1/joints/0/bone = 16
+settings/1/joints/1/bone_name = "J_Sec_Hair2_02"
+settings/1/joints/1/bone = 17
+settings/1/joints/2/bone_name = "J_Sec_Hair3_02"
+settings/1/joints/2/bone = 18
+settings/1/enable_all_child_collisions = true
+settings/1/exclude_collision_count = 0
+settings/2/root_bone_name = "J_Sec_Hair1_04"
+settings/2/root_bone = 22
+settings/2/end_bone_name = "J_Sec_Hair3_04"
+settings/2/end_bone = 24
+settings/2/extend_end_bone = false
+settings/2/center_from = 0
+settings/2/individual_config = false
+settings/2/rotation_axis = 3
+settings/2/radius/value = 0.02
+settings/2/radius/damping_curve = null
+settings/2/stiffness/value = 0.779
+settings/2/stiffness/damping_curve = null
+settings/2/drag/value = 0.4
+settings/2/drag/damping_curve = null
+settings/2/gravity/value = 0.0
+settings/2/gravity/damping_curve = null
+settings/2/gravity/direction = Vector3(0, -1, 0)
+settings/2/joints/0/bone_name = "J_Sec_Hair1_04"
+settings/2/joints/0/bone = 22
+settings/2/joints/1/bone_name = "J_Sec_Hair2_04"
+settings/2/joints/1/bone = 23
+settings/2/joints/2/bone_name = "J_Sec_Hair3_04"
+settings/2/joints/2/bone = 24
+settings/2/enable_all_child_collisions = true
+settings/2/exclude_collision_count = 0
+settings/3/root_bone_name = "J_Sec_Hair1_05"
+settings/3/root_bone = 25
+settings/3/end_bone_name = "J_Sec_Hair3_05"
+settings/3/end_bone = 27
+settings/3/extend_end_bone = false
+settings/3/center_from = 0
+settings/3/individual_config = false
+settings/3/rotation_axis = 3
+settings/3/radius/value = 0.02
+settings/3/radius/damping_curve = null
+settings/3/stiffness/value = 0.7
+settings/3/stiffness/damping_curve = null
+settings/3/drag/value = 0.4
+settings/3/drag/damping_curve = null
+settings/3/gravity/value = 0.0
+settings/3/gravity/damping_curve = null
+settings/3/gravity/direction = Vector3(0, -1, 0)
+settings/3/joints/0/bone_name = "J_Sec_Hair1_05"
+settings/3/joints/0/bone = 25
+settings/3/joints/1/bone_name = "J_Sec_Hair2_05"
+settings/3/joints/1/bone = 26
+settings/3/joints/2/bone_name = "J_Sec_Hair3_05"
+settings/3/joints/2/bone = 27
+settings/3/enable_all_child_collisions = true
+settings/3/exclude_collision_count = 0
+settings/4/root_bone_name = "J_Sec_Hair1_06"
+settings/4/root_bone = 28
+settings/4/end_bone_name = "J_Sec_Hair3_06"
+settings/4/end_bone = 30
+settings/4/extend_end_bone = false
+settings/4/center_from = 0
+settings/4/individual_config = false
+settings/4/rotation_axis = 3
+settings/4/radius/value = 0.02
+settings/4/radius/damping_curve = null
+settings/4/stiffness/value = 0.75
+settings/4/stiffness/damping_curve = null
+settings/4/drag/value = 0.4
+settings/4/drag/damping_curve = null
+settings/4/gravity/value = 0.0
+settings/4/gravity/damping_curve = null
+settings/4/gravity/direction = Vector3(0, -1, 0)
+settings/4/joints/0/bone_name = "J_Sec_Hair1_06"
+settings/4/joints/0/bone = 28
+settings/4/joints/1/bone_name = "J_Sec_Hair2_06"
+settings/4/joints/1/bone = 29
+settings/4/joints/2/bone_name = "J_Sec_Hair3_06"
+settings/4/joints/2/bone = 30
+settings/4/enable_all_child_collisions = true
+settings/4/exclude_collision_count = 0
+settings/5/root_bone_name = "J_Sec_Hair1_03"
+settings/5/root_bone = 19
+settings/5/end_bone_name = "J_Sec_Hair3_03"
+settings/5/end_bone = 21
+settings/5/extend_end_bone = false
+settings/5/center_from = 0
+settings/5/individual_config = false
+settings/5/rotation_axis = 3
+settings/5/radius/value = 0.02
+settings/5/radius/damping_curve = null
+settings/5/stiffness/value = 0.75
+settings/5/stiffness/damping_curve = null
+settings/5/drag/value = 0.4
+settings/5/drag/damping_curve = null
+settings/5/gravity/value = 0.0
+settings/5/gravity/damping_curve = null
+settings/5/gravity/direction = Vector3(0, -1, 0)
+settings/5/joints/0/bone_name = "J_Sec_Hair1_03"
+settings/5/joints/0/bone = 19
+settings/5/joints/1/bone_name = "J_Sec_Hair2_03"
+settings/5/joints/1/bone = 20
+settings/5/joints/2/bone_name = "J_Sec_Hair3_03"
+settings/5/joints/2/bone = 21
+settings/5/enable_all_child_collisions = true
+settings/5/exclude_collision_count = 0
+settings/6/root_bone_name = "J_Sec_Hair1_07"
+settings/6/root_bone = 31
+settings/6/end_bone_name = "J_Sec_Hair3_07"
+settings/6/end_bone = 33
+settings/6/extend_end_bone = false
+settings/6/center_from = 0
+settings/6/individual_config = false
+settings/6/rotation_axis = 3
+settings/6/radius/value = 0.02
+settings/6/radius/damping_curve = null
+settings/6/stiffness/value = 0.542
+settings/6/stiffness/damping_curve = null
+settings/6/drag/value = 0.4
+settings/6/drag/damping_curve = null
+settings/6/gravity/value = 0.0
+settings/6/gravity/damping_curve = null
+settings/6/gravity/direction = Vector3(0, -1, 0)
+settings/6/joints/0/bone_name = "J_Sec_Hair1_07"
+settings/6/joints/0/bone = 31
+settings/6/joints/1/bone_name = "J_Sec_Hair2_07"
+settings/6/joints/1/bone = 32
+settings/6/joints/2/bone_name = "J_Sec_Hair3_07"
+settings/6/joints/2/bone = 33
+settings/6/enable_all_child_collisions = true
+settings/6/exclude_collision_count = 0
+settings/7/root_bone_name = "J_Sec_Hair1_09"
+settings/7/root_bone = 39
+settings/7/end_bone_name = "J_Sec_Hair3_09"
+settings/7/end_bone = 41
+settings/7/extend_end_bone = false
+settings/7/center_from = 0
+settings/7/individual_config = false
+settings/7/rotation_axis = 3
+settings/7/radius/value = 0.02
+settings/7/radius/damping_curve = null
+settings/7/stiffness/value = 0.546
+settings/7/stiffness/damping_curve = null
+settings/7/drag/value = 0.4
+settings/7/drag/damping_curve = null
+settings/7/gravity/value = 0.0
+settings/7/gravity/damping_curve = null
+settings/7/gravity/direction = Vector3(0, -1, 0)
+settings/7/joints/0/bone_name = "J_Sec_Hair1_09"
+settings/7/joints/0/bone = 39
+settings/7/joints/1/bone_name = "J_Sec_Hair2_09"
+settings/7/joints/1/bone = 40
+settings/7/joints/2/bone_name = "J_Sec_Hair3_09"
+settings/7/joints/2/bone = 41
+settings/7/enable_all_child_collisions = true
+settings/7/exclude_collision_count = 0
+settings/8/root_bone_name = "J_Sec_Hair1_08"
+settings/8/root_bone = 34
+settings/8/end_bone_name = "J_Sec_Hair5_08"
+settings/8/end_bone = 38
+settings/8/extend_end_bone = false
+settings/8/center_from = 0
+settings/8/individual_config = false
+settings/8/rotation_axis = 3
+settings/8/radius/value = 0.02
+settings/8/radius/damping_curve = null
+settings/8/stiffness/value = 0.4
+settings/8/stiffness/damping_curve = null
+settings/8/drag/value = 0.4
+settings/8/drag/damping_curve = null
+settings/8/gravity/value = 0.0
+settings/8/gravity/damping_curve = null
+settings/8/gravity/direction = Vector3(0, -1, 0)
+settings/8/joints/0/bone_name = "J_Sec_Hair1_08"
+settings/8/joints/0/bone = 34
+settings/8/joints/1/bone_name = "J_Sec_Hair2_08"
+settings/8/joints/1/bone = 35
+settings/8/joints/2/bone_name = "J_Sec_Hair3_08"
+settings/8/joints/2/bone = 36
+settings/8/joints/3/bone_name = "J_Sec_Hair4_08"
+settings/8/joints/3/bone = 37
+settings/8/joints/4/bone_name = "J_Sec_Hair5_08"
+settings/8/joints/4/bone = 38
+settings/8/enable_all_child_collisions = true
+settings/8/exclude_collision_count = 0
+settings/9/root_bone_name = "J_Sec_Hair1_10"
+settings/9/root_bone = 42
+settings/9/end_bone_name = "J_Sec_Hair5_10"
+settings/9/end_bone = 46
+settings/9/extend_end_bone = false
+settings/9/center_from = 0
+settings/9/individual_config = false
+settings/9/rotation_axis = 3
+settings/9/radius/value = 0.02
+settings/9/radius/damping_curve = null
+settings/9/stiffness/value = 0.4
+settings/9/stiffness/damping_curve = null
+settings/9/drag/value = 0.4
+settings/9/drag/damping_curve = null
+settings/9/gravity/value = 0.0
+settings/9/gravity/damping_curve = null
+settings/9/gravity/direction = Vector3(0, -1, 0)
+settings/9/joints/0/bone_name = "J_Sec_Hair1_10"
+settings/9/joints/0/bone = 42
+settings/9/joints/1/bone_name = "J_Sec_Hair2_10"
+settings/9/joints/1/bone = 43
+settings/9/joints/2/bone_name = "J_Sec_Hair3_10"
+settings/9/joints/2/bone = 44
+settings/9/joints/3/bone_name = "J_Sec_Hair4_10"
+settings/9/joints/3/bone = 45
+settings/9/joints/4/bone_name = "J_Sec_Hair5_10"
+settings/9/joints/4/bone = 46
+settings/9/enable_all_child_collisions = true
+settings/9/exclude_collision_count = 0
+settings/10/root_bone_name = "J_Sec_Hair1_11"
+settings/10/root_bone = 47
+settings/10/end_bone_name = "J_Sec_Hair5_11"
+settings/10/end_bone = 51
+settings/10/extend_end_bone = false
+settings/10/center_from = 0
+settings/10/individual_config = false
+settings/10/rotation_axis = 3
+settings/10/radius/value = 0.02
+settings/10/radius/damping_curve = null
+settings/10/stiffness/value = 0.4
+settings/10/stiffness/damping_curve = null
+settings/10/drag/value = 0.4
+settings/10/drag/damping_curve = null
+settings/10/gravity/value = 0.0
+settings/10/gravity/damping_curve = null
+settings/10/gravity/direction = Vector3(0, -1, 0)
+settings/10/joints/0/bone_name = "J_Sec_Hair1_11"
+settings/10/joints/0/bone = 47
+settings/10/joints/1/bone_name = "J_Sec_Hair2_11"
+settings/10/joints/1/bone = 48
+settings/10/joints/2/bone_name = "J_Sec_Hair3_11"
+settings/10/joints/2/bone = 49
+settings/10/joints/3/bone_name = "J_Sec_Hair4_11"
+settings/10/joints/3/bone = 50
+settings/10/joints/4/bone_name = "J_Sec_Hair5_11"
+settings/10/joints/4/bone = 51
+settings/10/enable_all_child_collisions = true
+settings/10/exclude_collision_count = 0
+settings/11/root_bone_name = "J_Sec_Hair1_12"
+settings/11/root_bone = 52
+settings/11/end_bone_name = "J_Sec_Hair5_12"
+settings/11/end_bone = 56
+settings/11/extend_end_bone = false
+settings/11/center_from = 0
+settings/11/individual_config = false
+settings/11/rotation_axis = 3
+settings/11/radius/value = 0.02
+settings/11/radius/damping_curve = null
+settings/11/stiffness/value = 0.4
+settings/11/stiffness/damping_curve = null
+settings/11/drag/value = 0.4
+settings/11/drag/damping_curve = null
+settings/11/gravity/value = 0.0
+settings/11/gravity/damping_curve = null
+settings/11/gravity/direction = Vector3(0, -1, 0)
+settings/11/joints/0/bone_name = "J_Sec_Hair1_12"
+settings/11/joints/0/bone = 52
+settings/11/joints/1/bone_name = "J_Sec_Hair2_12"
+settings/11/joints/1/bone = 53
+settings/11/joints/2/bone_name = "J_Sec_Hair3_12"
+settings/11/joints/2/bone = 54
+settings/11/joints/3/bone_name = "J_Sec_Hair4_12"
+settings/11/joints/3/bone = 55
+settings/11/joints/4/bone_name = "J_Sec_Hair5_12"
+settings/11/joints/4/bone = 56
+settings/11/enable_all_child_collisions = true
+settings/11/exclude_collision_count = 0
+settings/12/root_bone_name = "J_Sec_Hair1_13"
+settings/12/root_bone = 57
+settings/12/end_bone_name = "J_Sec_Hair3_13"
+settings/12/end_bone = 59
+settings/12/extend_end_bone = false
+settings/12/center_from = 0
+settings/12/individual_config = false
+settings/12/rotation_axis = 3
+settings/12/radius/value = 0.02
+settings/12/radius/damping_curve = null
+settings/12/stiffness/value = 0.4
+settings/12/stiffness/damping_curve = null
+settings/12/drag/value = 0.4
+settings/12/drag/damping_curve = null
+settings/12/gravity/value = 0.0
+settings/12/gravity/damping_curve = null
+settings/12/gravity/direction = Vector3(0, -1, 0)
+settings/12/joints/0/bone_name = "J_Sec_Hair1_13"
+settings/12/joints/0/bone = 57
+settings/12/joints/1/bone_name = "J_Sec_Hair2_13"
+settings/12/joints/1/bone = 58
+settings/12/joints/2/bone_name = "J_Sec_Hair3_13"
+settings/12/joints/2/bone = 59
+settings/12/enable_all_child_collisions = true
+settings/12/exclude_collision_count = 0
+settings/13/root_bone_name = "J_Sec_Hair1_14"
+settings/13/root_bone = 60
+settings/13/end_bone_name = "J_Sec_Hair3_14"
+settings/13/end_bone = 62
+settings/13/extend_end_bone = false
+settings/13/center_from = 0
+settings/13/individual_config = false
+settings/13/rotation_axis = 3
+settings/13/radius/value = 0.02
+settings/13/radius/damping_curve = null
+settings/13/stiffness/value = 0.4
+settings/13/stiffness/damping_curve = null
+settings/13/drag/value = 0.4
+settings/13/drag/damping_curve = null
+settings/13/gravity/value = 0.0
+settings/13/gravity/damping_curve = null
+settings/13/gravity/direction = Vector3(0, -1, 0)
+settings/13/joints/0/bone_name = "J_Sec_Hair1_14"
+settings/13/joints/0/bone = 60
+settings/13/joints/1/bone_name = "J_Sec_Hair2_14"
+settings/13/joints/1/bone = 61
+settings/13/joints/2/bone_name = "J_Sec_Hair3_14"
+settings/13/joints/2/bone = 62
+settings/13/enable_all_child_collisions = true
+settings/13/exclude_collision_count = 0
+settings/14/root_bone_name = "J_Sec_Hair1_15"
+settings/14/root_bone = 63
+settings/14/end_bone_name = "J_Sec_Hair2_15"
+settings/14/end_bone = 64
+settings/14/extend_end_bone = false
+settings/14/center_from = 0
+settings/14/individual_config = false
+settings/14/rotation_axis = 3
+settings/14/radius/value = 0.02
+settings/14/radius/damping_curve = null
+settings/14/stiffness/value = 0.963
+settings/14/stiffness/damping_curve = null
+settings/14/drag/value = 0.4
+settings/14/drag/damping_curve = null
+settings/14/gravity/value = 0.0
+settings/14/gravity/damping_curve = null
+settings/14/gravity/direction = Vector3(0, -1, 0)
+settings/14/joints/0/bone_name = "J_Sec_Hair1_15"
+settings/14/joints/0/bone = 63
+settings/14/joints/1/bone_name = "J_Sec_Hair2_15"
+settings/14/joints/1/bone = 64
+settings/14/enable_all_child_collisions = true
+settings/14/exclude_collision_count = 0
+settings/15/root_bone_name = "J_Sec_Hair1_16"
+settings/15/root_bone = 65
+settings/15/end_bone_name = "J_Sec_Hair2_16"
+settings/15/end_bone = 66
+settings/15/extend_end_bone = false
+settings/15/center_from = 0
+settings/15/individual_config = false
+settings/15/rotation_axis = 3
+settings/15/radius/value = 0.02
+settings/15/radius/damping_curve = null
+settings/15/stiffness/value = 0.95
+settings/15/stiffness/damping_curve = null
+settings/15/drag/value = 0.4
+settings/15/drag/damping_curve = null
+settings/15/gravity/value = 0.0
+settings/15/gravity/damping_curve = null
+settings/15/gravity/direction = Vector3(0, -1, 0)
+settings/15/joints/0/bone_name = "J_Sec_Hair1_16"
+settings/15/joints/0/bone = 65
+settings/15/joints/1/bone_name = "J_Sec_Hair2_16"
+settings/15/joints/1/bone = 66
+settings/15/enable_all_child_collisions = true
+settings/15/exclude_collision_count = 0
+settings/16/root_bone_name = "J_Sec_Hair1_17"
+settings/16/root_bone = 67
+settings/16/end_bone_name = "J_Sec_Hair3_17"
+settings/16/end_bone = 69
+settings/16/extend_end_bone = false
+settings/16/center_from = 0
+settings/16/individual_config = false
+settings/16/rotation_axis = 3
+settings/16/radius/value = 0.02
+settings/16/radius/damping_curve = null
+settings/16/stiffness/value = 0.75
+settings/16/stiffness/damping_curve = null
+settings/16/drag/value = 0.4
+settings/16/drag/damping_curve = null
+settings/16/gravity/value = 0.0
+settings/16/gravity/damping_curve = null
+settings/16/gravity/direction = Vector3(0, -1, 0)
+settings/16/joints/0/bone_name = "J_Sec_Hair1_17"
+settings/16/joints/0/bone = 67
+settings/16/joints/1/bone_name = "J_Sec_Hair2_17"
+settings/16/joints/1/bone = 68
+settings/16/joints/2/bone_name = "J_Sec_Hair3_17"
+settings/16/joints/2/bone = 69
+settings/16/enable_all_child_collisions = true
+settings/16/exclude_collision_count = 0
+settings/17/root_bone_name = "J_Sec_L_Bust1"
+settings/17/root_bone = 5
+settings/17/end_bone_name = "J_Sec_L_Bust2"
+settings/17/end_bone = 6
+settings/17/extend_end_bone = true
+settings/17/end_bone/direction = 6
+settings/17/end_bone/length = 0.0
+settings/17/center_from = 2
+settings/17/center_bone_name = "UpperChest"
+settings/17/center_bone = 4
+settings/17/individual_config = false
+settings/17/rotation_axis = 3
+settings/17/radius/value = 0.02
+settings/17/radius/damping_curve = null
+settings/17/stiffness/value = 2.0
+settings/17/stiffness/damping_curve = null
+settings/17/drag/value = 0.35
+settings/17/drag/damping_curve = null
+settings/17/gravity/value = 0.0
+settings/17/gravity/damping_curve = null
+settings/17/gravity/direction = Vector3(0, -1, 0)
+settings/17/joints/0/bone_name = "J_Sec_L_Bust1"
+settings/17/joints/0/bone = 5
+settings/17/joints/1/bone_name = "J_Sec_L_Bust2"
+settings/17/joints/1/bone = 6
+settings/17/enable_all_child_collisions = true
+settings/17/exclude_collision_count = 0
+settings/18/root_bone_name = "J_Sec_R_Bust1"
+settings/18/root_bone = 7
+settings/18/end_bone_name = "J_Sec_R_Bust2"
+settings/18/end_bone = 8
+settings/18/extend_end_bone = true
+settings/18/end_bone/direction = 6
+settings/18/end_bone/length = 0.0
+settings/18/center_from = 2
+settings/18/center_bone_name = "UpperChest"
+settings/18/center_bone = 4
+settings/18/individual_config = false
+settings/18/rotation_axis = 3
+settings/18/radius/value = 0.02
+settings/18/radius/damping_curve = null
+settings/18/stiffness/value = 2.0
+settings/18/stiffness/damping_curve = null
+settings/18/drag/value = 0.35
+settings/18/drag/damping_curve = null
+settings/18/gravity/value = 0.0
+settings/18/gravity/damping_curve = null
+settings/18/gravity/direction = Vector3(0, -1, 0)
+settings/18/joints/0/bone_name = "J_Sec_R_Bust1"
+settings/18/joints/0/bone = 7
+settings/18/joints/1/bone_name = "J_Sec_R_Bust2"
+settings/18/joints/1/bone = 8
+settings/18/enable_all_child_collisions = true
+settings/18/exclude_collision_count = 0
+
+[node name="Body_ColoredEyebrows" type="MeshInstance3D" parent="Magician/GeneralSkeleton" parent_id_path=PackedInt32Array(194325796, 1114984333) index="43" unique_id=1510000111]
+visible = false
+layers = 2
+skeleton = NodePath("..")
+
+[node name="Body_BaseWhiteColored" type="MeshInstance3D" parent="Magician/GeneralSkeleton" parent_id_path=PackedInt32Array(194325796, 1114984333) index="44" unique_id=1510000112]
+visible = false
+layers = 2
+skeleton = NodePath("..")
+
+[node name="Body_BathTowelColored" type="MeshInstance3D" parent="Magician/GeneralSkeleton" parent_id_path=PackedInt32Array(194325796, 1114984333) index="45" unique_id=1510000113]
+visible = false
+layers = 2
+skeleton = NodePath("..")
+
+[node name="Body_SchoolDayColored" type="MeshInstance3D" parent="Magician/GeneralSkeleton" parent_id_path=PackedInt32Array(194325796, 1114984333) index="46" unique_id=1510000114]
+visible = false
+layers = 2
+skeleton = NodePath("..")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Magician" unique_id=2008053411]
+libraries/ = SubResource("AnimationLibrary_h2yge")
+libraries/salute = ExtResource("5_7mycd")
+libraries/walk = ExtResource("23_walk")
+autoplay = &"idle_anim"
+
+[node name="TalkArea" type="Area3D" parent="Magician" unique_id=1370388214]
+script = ExtResource("5_lquwl")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Magician/TalkArea" unique_id=209945895]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("CylinderShape3D_1bvp3")
+
+[node name="CollisionBody" type="CharacterBody3D" parent="Magician" unique_id=1480056895 groups=["npc"]]
+floor_max_angle = 0.87266463
+floor_snap_length = 0.25
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Magician/CollisionBody" unique_id=1606663297]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
+shape = SubResource("CapsuleShape3D_lquwl")
+
+[node name="WakeCamera3D" type="Camera3D" parent="." unique_id=1895000101]
+transform = Transform3D(-0.49817, -0.11974, 0.85877, 0, 0.99042, 0.13809, -0.86708, 0.06879, -0.4934, 3.75, 1.56, -0.88)
+fov = 52.0
+
+[node name="Room" parent="." unique_id=888167030 instance=ExtResource("6_room")]
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=1630724134]
+
+[node name="TimeOfDayRow" type="HBoxContainer" parent="UI" unique_id=1899200201]
+offset_left = 16.0
+offset_top = 74.0
+offset_right = 340.0
+offset_bottom = 102.0
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="TimePrefixLabel" type="Label" parent="UI/TimeOfDayRow" unique_id=1899200202]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 1, 0.92)
+theme_override_colors/font_outline_color = Color(0.05, 0.06, 0.1, 0.9)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 16
+text = "Pora dnia"
+
+[node name="TimeKeyIcon" type="TextureRect" parent="UI/TimeOfDayRow" unique_id=1899200203]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("Texture2D_icon_day_night")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TimeOfDayLabel" type="Label" parent="UI/TimeOfDayRow" unique_id=1895000502]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 1, 0.92)
+theme_override_colors/font_outline_color = Color(0.05, 0.06, 0.1, 0.9)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 16
+text = ": Noc"
+
+[node name="PromptBar" type="HBoxContainer" parent="UI" unique_id=1899200210]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = 26.0
+offset_right = 320.0
+offset_bottom = 62.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+alignment = 1
+
+[node name="TalkKeyIcon" type="TextureRect" parent="UI/PromptBar" unique_id=1899200211]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("Texture2D_icon_interact")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PromptLabel" type="Label" parent="UI/PromptBar" unique_id=308053613]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.1, 0.95)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "Porozmawiaj"
+vertical_alignment = 1
+
+[node name="PromptSepLabel" type="Label" parent="UI/PromptBar" unique_id=1899200212]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.1, 0.95)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "  •  "
+vertical_alignment = 1
+
+[node name="FollowKeyIcon" type="TextureRect" parent="UI/PromptBar" unique_id=1899200213]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("Texture2D_icon_follow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FollowPromptLabel" type="Label" parent="UI/PromptBar" unique_id=1899200214]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.1, 0.95)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "Chodź za mną"
+vertical_alignment = 1
+
+[node name="DialogPanel" type="Panel" parent="UI" unique_id=720938540]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -420.0
+offset_top = -195.0
+offset_right = 420.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_272bh")
+
+[node name="DialogText" type="RichTextLabel" parent="UI/DialogPanel" unique_id=964167213]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 50.0
+offset_right = -24.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.95, 0.96, 0.99, 1)
+theme_override_font_sizes/normal_font_size = 19
+bbcode_enabled = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="SpeakerNameLabel" type="Label" parent="UI/DialogPanel" unique_id=894178975]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 14.0
+offset_right = 380.0
+offset_bottom = 44.0
+theme_override_colors/font_color = Color(0.82, 0.87, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "Magician"
+
+[node name="ContinueIndicator" type="HBoxContainer" parent="UI/DialogPanel" unique_id=1634985887]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -96.0
+offset_top = -38.0
+offset_right = -18.0
+offset_bottom = -10.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 2
+
+[node name="ArrowLabel" type="Label" parent="UI/DialogPanel/ContinueIndicator" unique_id=1899200220]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.82, 1, 0.95)
+theme_override_font_sizes/font_size = 15
+text = "▼"
+vertical_alignment = 1
+
+[node name="ContinueKeyIcon" type="TextureRect" parent="UI/DialogPanel/ContinueIndicator" unique_id=1899200221]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("Texture2D_icon_interact")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ChoicesContainer" type="VBoxContainer" parent="UI/DialogPanel" unique_id=1895000201]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -270.0
+offset_top = -260.0
+offset_right = 270.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="ChoiceTemplateButton" type="Button" parent="UI/DialogPanel/ChoicesContainer" unique_id=1895000202]
+visible = false
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.93, 0.95, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.92, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_constants/h_separation = 10
+theme_override_constants/icon_max_width = 26
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_choice_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_choice_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_choice_hover")
+text = "Opcja"
+alignment = 0
+
+[node name="TypewriterAudio" type="AudioStreamPlayer" parent="UI" unique_id=183424045]
+volume_db = -16.0
+bus = &"SFX"
+
+[node name="RoomAmbientPlayer" type="AudioStreamPlayer" parent="." unique_id=1895000301]
+process_mode = 3
+stream = ExtResource("21_room_music")
+volume_db = -14.0
+autoplay = true
+bus = &"Music"
+script = ExtResource("18_ambient")
+ambient_stream = ExtResource("21_room_music")
+
+[node name="LightingController" type="Node" parent="." unique_id=1895000501]
+script = ExtResource("20_lighting")
+
+[node name="WardrobeHUD" type="CanvasLayer" parent="." unique_id=1895000401]
+layer = 8
+visible = false
+script = ExtResource("19_wardrobe_ui")
+
+[node name="WardrobePanel" type="Panel" parent="WardrobeHUD" unique_id=1895000402]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -210.0
+offset_top = -205.0
+offset_right = 210.0
+offset_bottom = 205.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_272bh")
+
+[node name="MarginContainer" type="MarginContainer" parent="WardrobeHUD/WardrobePanel" unique_id=1895000403]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="VBox" type="VBoxContainer" parent="WardrobeHUD/WardrobePanel/MarginContainer" unique_id=1895000404]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="WardrobeHUD/WardrobePanel/MarginContainer/VBox" unique_id=1895000405]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 21
+text = "Szafa — Wybór stroju"
+horizontal_alignment = 1
+
+[node name="TargetRow" type="HBoxContainer" parent="WardrobeHUD/WardrobePanel/MarginContainer/VBox" unique_id=1895000406]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="PlayerTargetBtn" type="Button" parent="WardrobeHUD/WardrobePanel/MarginContainer/VBox/TargetRow" unique_id=1895000407]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_colors/font_color = Color(0.9, 0.93, 1, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_choice_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_choice_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_choice_hover")
+toggle_mode = true
+button_pressed = true
+text = "Dla Gracza"
+
+[node name="MagicianTargetBtn" type="Button" parent="WardrobeHUD/WardrobePanel/MarginContainer/VBox/TargetRow" unique_id=1895000408]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_colors/font_color = Color(0.9, 0.93, 1, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_choice_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_choice_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_choice_hover")
+toggle_mode = true
+text = "Dla Magician"
+
+[node name="OutfitList" type="VBoxContainer" parent="WardrobeHUD/WardrobePanel/MarginContainer/VBox" unique_id=1895000409]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="OutfitTemplateBtn" type="Button" parent="WardrobeHUD/WardrobePanel/MarginContainer/VBox/OutfitList" unique_id=1895000410]
+visible = false
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.93, 0.95, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_disabled_color = Color(0.68, 0.85, 1, 0.9)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_choice_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_choice_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_choice_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_choice_pressed")
+text = "Strój"
+alignment = 0
+
+[node name="CloseButton" type="Button" parent="WardrobeHUD/WardrobePanel/MarginContainer/VBox" unique_id=1895000411]
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.88, 0.92, 1, 1)
+theme_override_constants/h_separation = 8
+theme_override_constants/icon_max_width = 24
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_choice_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_choice_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_choice_hover")
+text = "Zamknij"
+icon = SubResource("Texture2D_icon_cancel")
+icon_alignment = 2
+expand_icon = true
+
+[node name="PauseMenu" parent="." unique_id=1897000201 instance=ExtResource("22_pause_menu")]
+player_path = NodePath("../Player")
+wardrobe_hud_path = NodePath("../WardrobeHUD")
+talk_area_path = NodePath("../Magician/TalkArea")
+ui_layer_path = NodePath("../UI")
+
+[editable path="Magician"]

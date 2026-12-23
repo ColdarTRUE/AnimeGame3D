@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://c6foodmat2026"]
+
+[ext_resource type="Texture2D" uid="uid://ckgw1o4d8ey6d" path="res://models/props/NewLuaStudios_FoodPack_FBX/T_Grandient_Food.png" id="1_food_tex"]
+[ext_resource type="Material" uid="uid://cufrrs7i6v7q8" path="res://materials/env_outline.tres" id="2_env_outline"]
+
+[resource]
+next_pass = ExtResource("2_env_outline")
+albedo_texture = ExtResource("1_food_tex")
+metallic_specular = 0.35
+roughness = 0.68

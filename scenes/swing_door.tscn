@@ -1,0 +1,181 @@
+[gd_scene format=3 uid="uid://c6swdoor2026"]
+
+[ext_resource type="Script" path="res://scripts/swing_door.gd" id="1_swing_door"]
+[ext_resource type="Material" uid="uid://cufrrs7i6v7q8" path="res://materials/env_outline.tres" id="2_env_outline"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_frame_wood"]
+next_pass = ExtResource("2_env_outline")
+albedo_color = Color(0.24, 0.15, 0.1, 1)
+roughness = 0.62
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_door_leaf"]
+next_pass = ExtResource("2_env_outline")
+albedo_color = Color(0.42, 0.27, 0.17, 1)
+roughness = 0.58
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_knob_metal"]
+next_pass = ExtResource("2_env_outline")
+albedo_color = Color(0.76, 0.66, 0.48, 1)
+metallic = 0.85
+roughness = 0.28
+
+[sub_resource type="BoxMesh" id="BoxMesh_jamb_v"]
+material = SubResource("StandardMaterial3D_frame_wood")
+size = Vector3(0.06, 2.22, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jamb_top"]
+material = SubResource("StandardMaterial3D_frame_wood")
+size = Vector3(1.04, 0.06, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxMesh_threshold"]
+material = SubResource("StandardMaterial3D_frame_wood")
+size = Vector3(0.94, 0.014, 0.22)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jamb_v"]
+size = Vector3(0.06, 2.22, 0.22)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jamb_top"]
+size = Vector3(1.04, 0.06, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxMesh_leaf"]
+material = SubResource("StandardMaterial3D_door_leaf")
+size = Vector3(0.905, 2.14, 0.048)
+
+[sub_resource type="BoxMesh" id="BoxMesh_leaf_trim"]
+material = SubResource("StandardMaterial3D_frame_wood")
+size = Vector3(0.68, 0.82, 0.054)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_leaf"]
+size = Vector3(0.905, 2.14, 0.048)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_rosette"]
+material = SubResource("StandardMaterial3D_knob_metal")
+top_radius = 0.032
+bottom_radius = 0.034
+height = 0.01
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_neck"]
+material = SubResource("StandardMaterial3D_knob_metal")
+top_radius = 0.012
+bottom_radius = 0.012
+height = 0.032
+radial_segments = 12
+
+[sub_resource type="SphereMesh" id="SphereMesh_knob"]
+material = SubResource("StandardMaterial3D_knob_metal")
+radius = 0.026
+height = 0.052
+radial_segments = 16
+rings = 8
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_trigger_side"]
+size = Vector3(1.04, 2.18, 0.62)
+
+[node name="SwingDoor" type="Node3D" unique_id=1898100100]
+script = ExtResource("1_swing_door")
+
+[node name="Frame" type="StaticBody3D" parent="." unique_id=1898100101]
+collision_mask = 0
+
+[node name="JambLeftMesh" type="MeshInstance3D" parent="Frame" unique_id=1898100102]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.49, 1.11, 0)
+mesh = SubResource("BoxMesh_jamb_v")
+
+[node name="JambRightMesh" type="MeshInstance3D" parent="Frame" unique_id=1898100103]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.49, 1.11, 0)
+mesh = SubResource("BoxMesh_jamb_v")
+
+[node name="JambTopMesh" type="MeshInstance3D" parent="Frame" unique_id=1898100104]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.19, 0)
+mesh = SubResource("BoxMesh_jamb_top")
+
+[node name="ThresholdMesh" type="MeshInstance3D" parent="Frame" unique_id=1898100105]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.007, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_threshold")
+
+[node name="JambLeftCol" type="CollisionShape3D" parent="Frame" unique_id=1898100106]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.49, 1.11, 0)
+shape = SubResource("BoxShape3D_jamb_v")
+
+[node name="JambRightCol" type="CollisionShape3D" parent="Frame" unique_id=1898100107]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.49, 1.11, 0)
+shape = SubResource("BoxShape3D_jamb_v")
+
+[node name="JambTopCol" type="CollisionShape3D" parent="Frame" unique_id=1898100108]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.19, 0)
+shape = SubResource("BoxShape3D_jamb_top")
+
+[node name="HingePivot" type="Node3D" parent="." unique_id=1898100110]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.455, 0, 0)
+
+[node name="DoorLeafBody" type="StaticBody3D" parent="HingePivot" unique_id=1898100111]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.455, 1.085, 0)
+collision_mask = 0
+
+[node name="DoorLeafMesh" type="MeshInstance3D" parent="HingePivot/DoorLeafBody" unique_id=1898100112]
+mesh = SubResource("BoxMesh_leaf")
+
+[node name="PanelUpper" type="MeshInstance3D" parent="HingePivot/DoorLeafBody" unique_id=1898100113]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, 0)
+mesh = SubResource("BoxMesh_leaf_trim")
+
+[node name="PanelLower" type="MeshInstance3D" parent="HingePivot/DoorLeafBody" unique_id=1898100114]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.48, 0)
+mesh = SubResource("BoxMesh_leaf_trim")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HingePivot/DoorLeafBody" unique_id=1898100115]
+shape = SubResource("BoxShape3D_leaf")
+
+[node name="KnobFront" type="Node3D" parent="HingePivot" unique_id=1898100120]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.81, 1.02, 0.024)
+
+[node name="Rosette" type="MeshInstance3D" parent="HingePivot/KnobFront" unique_id=1898100121]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.005)
+mesh = SubResource("CylinderMesh_rosette")
+
+[node name="Neck" type="MeshInstance3D" parent="HingePivot/KnobFront" unique_id=1898100122]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.022)
+mesh = SubResource("CylinderMesh_neck")
+
+[node name="Ball" type="MeshInstance3D" parent="HingePivot/KnobFront" unique_id=1898100123]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.044)
+mesh = SubResource("SphereMesh_knob")
+
+[node name="KnobBack" type="Node3D" parent="HingePivot" unique_id=1898100124]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.81, 1.02, -0.024)
+
+[node name="Rosette" type="MeshInstance3D" parent="HingePivot/KnobBack" unique_id=1898100125]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -0.005)
+mesh = SubResource("CylinderMesh_rosette")
+
+[node name="Neck" type="MeshInstance3D" parent="HingePivot/KnobBack" unique_id=1898100126]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -0.022)
+mesh = SubResource("CylinderMesh_neck")
+
+[node name="Ball" type="MeshInstance3D" parent="HingePivot/KnobBack" unique_id=1898100127]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.044)
+mesh = SubResource("SphereMesh_knob")
+
+[node name="TriggerAreaFront" type="Area3D" parent="." unique_id=1898100130]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0.34)
+collision_layer = 0
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TriggerAreaFront" unique_id=1898100131]
+shape = SubResource("BoxShape3D_trigger_side")
+
+[node name="TriggerAreaBack" type="Area3D" parent="." unique_id=1898100132]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.34)
+collision_layer = 0
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TriggerAreaBack" unique_id=1898100133]
+shape = SubResource("BoxShape3D_trigger_side")
+
+[node name="DoorAudio" type="AudioStreamPlayer3D" parent="." unique_id=1898100135]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 1.05, 0)
+attenuation_model = 3
+volume_db = -10.0
+bus = &"SFX"

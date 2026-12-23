@@ -1,0 +1,1182 @@
+extends Node3D
+
+const _FootAlignModifierScript = preload("res://scripts/foot_align_modifier_3d.gd")
+
+@export var switch_key: Key = KEY_T
+@export var character_label: String = "Magician"
+@export var outfits: Array[MeshInstance3D] = []
+@export var current_index: int = 0
+@export var hidden_hat_material: Material
+@export_range(0.0, 1.0, 0.05) var blood_amount: float = 0.0
+@export var include_body_skin_blood: bool = true
+@export var include_face_blood: bool = true
+@export_range(0.0, 1.0, 0.05) var face_blood_scale: float = 0.45
+
+const _COLORED_OUTFIT_SPECS: Array[Dictionary] = [
+	{
+		"node": "Body_ColoredEyebrows",
+		"vrm": "res://models/Magician_colored_eyebrows.vrm",
+		"update_hair": true,
+		"materials": [
+			"res://materials/outfits/ColoredEyebrows_Body_00_SKIN.tres",
+			"res://materials/outfits/ColoredEyebrows_HairBack_00_HAIR.tres",
+			"res://materials/outfits/ColoredEyebrows_Shoes_01_CLOTH.tres",
+			"res://materials/outfits/ColoredEyebrows_Bottoms_01_CLOTH.tres",
+			"res://materials/outfits/ColoredEyebrows_Tops_01_CLOTH_01.tres",
+			"res://materials/outfits/ColoredEyebrows_Accessory_SilkHat_01_CLOTH.tres",
+			"res://materials/outfits/ColoredEyebrows_Tops_01_CLOTH_02.tres",
+			"res://materials/outfits/ColoredEyebrows_Tops_01_CLOTH_03.tres",
+			"res://materials/outfits/ColoredEyebrows_Accessory_Tie_01_CLOTH.tres",
+			"res://materials/outfits/ColoredEyebrows_Onepiece_00_CLOTH.tres",
+		],
+	},
+	{
+		"node": "Body_BaseWhiteColored",
+		"vrm": "res://models/Magician_base_white_colored.vrm",
+		"materials": [
+			"res://materials/outfits/BaseWhiteColored_Body_00_SKIN.tres",
+			"res://materials/outfits/BaseWhiteColored_HairBack_00_HAIR.tres",
+		],
+	},
+	{
+		"node": "Body_BathTowelColored",
+		"vrm": "res://models/Magician_bath_towel_colored.vrm",
+		"materials": [
+			"res://materials/outfits/BathTowelColored_Body_00_SKIN.tres",
+			"res://materials/outfits/BathTowelColored_HairBack_00_HAIR.tres",
+			"res://materials/outfits/BathTowelColored_Tops_01_CLOTH.tres",
+		],
+	},
+	{
+		"node": "Body_SchoolDayColored",
+		"vrm": "res://models/Magician_school_day_colored.vrm",
+		"materials": [
+			"res://materials/outfits/SchoolDayColored_Body_00_SKIN.tres",
+			"res://materials/outfits/SchoolDayColored_HairBack_00_HAIR.tres",
+			"res://materials/outfits/SchoolDayColored_Bottoms_01_CLOTH.tres",
+			"res://materials/outfits/SchoolDayColored_Tops_01_CLOTH_01.tres",
+			"res://materials/outfits/SchoolDayColored_Tops_01_CLOTH_02.tres",
+			"res://materials/outfits/SchoolDayColored_Tops_02_CLOTH.tres",
+			"res://materials/outfits/SchoolDayColored_Accessory_Tie_01_CLOTH.tres",
+			"res://materials/outfits/SchoolDayColored_Shoes_01_CLOTH.tres",
+		],
+	},
+]
+
+const _VRM_TO_HUMANOID_BONE_MAP: Dictionary = {
+	"J_Bip_C_Hips": &"Hips",
+	"J_Bip_C_Spine": &"Spine",
+	"J_Bip_C_Chest": &"Chest",
+	"J_Bip_C_UpperChest": &"UpperChest",
+	"J_Bip_C_Neck": &"Neck",
+	"J_Bip_C_Head": &"Head",
+	"J_Adj_L_FaceEye": &"LeftEye",
+	"J_Adj_R_FaceEye": &"RightEye",
+	"J_Bip_L_Shoulder": &"LeftShoulder",
+	"J_Bip_L_UpperArm": &"LeftUpperArm",
+	"J_Bip_L_LowerArm": &"LeftLowerArm",
+	"J_Bip_L_Hand": &"LeftHand",
+	"J_Bip_L_Thumb1": &"LeftThumbMetacarpal",
+	"J_Bip_L_Thumb2": &"LeftThumbProximal",
+	"J_Bip_L_Thumb3": &"LeftThumbDistal",
+	"J_Bip_L_Index1": &"LeftIndexProximal",
+	"J_Bip_L_Index2": &"LeftIndexIntermediate",
+	"J_Bip_L_Index3": &"LeftIndexDistal",
+	"J_Bip_L_Middle1": &"LeftMiddleProximal",
+	"J_Bip_L_Middle2": &"LeftMiddleIntermediate",
+	"J_Bip_L_Middle3": &"LeftMiddleDistal",
+	"J_Bip_L_Ring1": &"LeftRingProximal",
+	"J_Bip_L_Ring2": &"LeftRingIntermediate",
+	"J_Bip_L_Ring3": &"LeftRingDistal",
+	"J_Bip_L_Little1": &"LeftLittleProximal",
+	"J_Bip_L_Little2": &"LeftLittleIntermediate",
+	"J_Bip_L_Little3": &"LeftLittleDistal",
+	"J_Bip_R_Shoulder": &"RightShoulder",
+	"J_Bip_R_UpperArm": &"RightUpperArm",
+	"J_Bip_R_LowerArm": &"RightLowerArm",
+	"J_Bip_R_Hand": &"RightHand",
+	"J_Bip_R_Thumb1": &"RightThumbMetacarpal",
+	"J_Bip_R_Thumb2": &"RightThumbProximal",
+	"J_Bip_R_Thumb3": &"RightThumbDistal",
+	"J_Bip_R_Index1": &"RightIndexProximal",
+	"J_Bip_R_Index2": &"RightIndexIntermediate",
+	"J_Bip_R_Index3": &"RightIndexDistal",
+	"J_Bip_R_Middle1": &"RightMiddleProximal",
+	"J_Bip_R_Middle2": &"RightMiddleIntermediate",
+	"J_Bip_R_Middle3": &"RightMiddleDistal",
+	"J_Bip_R_Ring1": &"RightRingProximal",
+	"J_Bip_R_Ring2": &"RightRingIntermediate",
+	"J_Bip_R_Ring3": &"RightRingDistal",
+	"J_Bip_R_Little1": &"RightLittleProximal",
+	"J_Bip_R_Little2": &"RightLittleIntermediate",
+	"J_Bip_R_Little3": &"RightLittleDistal",
+	"J_Bip_L_UpperLeg": &"LeftUpperLeg",
+	"J_Bip_L_LowerLeg": &"LeftLowerLeg",
+	"J_Bip_L_Foot": &"LeftFoot",
+	"J_Bip_L_ToeBase": &"LeftToes",
+	"J_Bip_R_UpperLeg": &"RightUpperLeg",
+	"J_Bip_R_LowerLeg": &"RightLowerLeg",
+	"J_Bip_R_Foot": &"RightFoot",
+	"J_Bip_R_ToeBase": &"RightToes",
+}
+
+@export_group("Obrót ciała NPC")
+@export var auto_turn_to_target: bool = false
+@export var look_target: Node3D
+@export_range(10.0, 120.0, 1.0) var turn_trigger_angle_deg: float = 55.0
+@export_range(1.0, 20.0, 0.5) var turn_stop_angle_deg: float = 5.0
+@export_range(0.5, 12.0, 0.5) var body_turn_speed: float = 4.5
+@export_range(0.0, 20.0, 0.1) var turn_distance: float = 1.6
+@export_range(0.0, 10.0, 0.1) var turn_cooldown: float = 2.0
+
+@export_group("Podążanie NPC")
+@export var enable_npc_follow: bool = false
+@export var is_following: bool = false
+@export var follow_toggle_key: Key = KEY_H
+@export var follow_toggle_max_distance: float = 3.2
+@export var stop_distance: float = 1.9
+@export var follow_resume_margin: float = 0.25
+@export var follow_walk_speed: float = 2.15
+@export var follow_catchup_speed: float = 3.15
+@export var follow_catchup_distance: float = 4.2
+@export var follow_acceleration: float = 10.0
+@export var follow_turn_speed: float = 7.5
+@export var walk_anim_base_speed: float = 2.0
+@export var npc_walk_anim_name: String = "walk/mixamo_com"
+@export var npc_idle_anim_name: String = "idle_anim"
+@export var avoidance_probe_distance: float = 1.25
+@export var avoidance_angle_deg: float = 35.0
+@export var avoidance_wide_angle_deg: float = 70.0
+@export var avoidance_steer_smooth: float = 9.0
+@export var unstuck_timeout: float = 0.5
+@export var unstuck_duration: float = 0.6
+
+var _skeleton: Skeleton3D
+var _talk_area: Node
+var _is_turning_to_target: bool = false
+var _turn_cooldown_timer: float = 0.0
+var _unique_blood_mats: Dictionary = {}
+
+var _npc_gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var _collision_body: CharacterBody3D
+var _player_ref: Node3D
+var _anim_player: AnimationPlayer
+var _npc_walk_anim: StringName = &""
+var _npc_idle_anim: StringName = &"idle_anim"
+var _is_follow_moving: bool = false
+var _walk_visual_active: bool = false
+var _walk_anim_hold_timer: float = 0.0
+var _breadcrumbs: Array[Vector3] = []
+var _avoid_side: float = 0.0
+var _avoid_commit_timer: float = 0.0
+var _smoothed_move_dir: Vector3 = Vector3.ZERO
+var _stuck_timer: float = 0.0
+var _unstuck_timer: float = 0.0
+var _unstuck_dir: Vector3 = Vector3.ZERO
+var _last_follow_xz: Vector2 = Vector2.ZERO
+var _pushed_unlocked_door_last_frame: bool = false
+var _npc_foot_modifier: SkeletonModifier3D
+var _npc_foot_ray_left: RayCast3D
+var _npc_foot_ray_right: RayCast3D
+var _npc_left_foot_idx: int = -1
+var _npc_right_foot_idx: int = -1
+var _npc_left_toes_idx: int = -1
+var _npc_right_toes_idx: int = -1
+
+
+func _ready() -> void:
+	_skeleton = get_node_or_null("GeneralSkeleton") as Skeleton3D
+	_talk_area = get_node_or_null("TalkArea")
+	if auto_turn_to_target and look_target == null:
+		_resolve_look_target()
+	_hydrate_colored_outfits()
+	if character_label == "Player":
+		_sync_player_head_shadow_proxies()
+	_rebuild_outfits_list()
+	_apply_outfit(current_index, false)
+	if blood_amount > 0.001:
+		set_blood_amount(blood_amount)
+	if enable_npc_follow:
+		_setup_npc_follow()
+	else:
+		set_physics_process(false)
+
+
+func _hydrate_colored_outfits() -> void:
+	if _skeleton == null:
+		return
+	for spec in _COLORED_OUTFIT_SPECS:
+		var vrm_path := String(spec["vrm"])
+		var packed := ResourceLoader.load(vrm_path) as PackedScene
+		if packed == null:
+			continue
+		var vrm_inst := packed.instantiate()
+		if vrm_inst == null:
+			continue
+
+		var src_skel := vrm_inst.find_child("GeneralSkeleton", true, false) as Skeleton3D
+		if src_skel == null:
+			src_skel = vrm_inst.find_child("Skeleton3D", true, false) as Skeleton3D
+
+		var src_body := vrm_inst.find_child("Body", true, false) as MeshInstance3D
+		if src_body != null:
+			var target_name := String(spec["node"])
+			var dst_body := _skeleton.get_node_or_null(target_name) as MeshInstance3D
+			if dst_body == null:
+				dst_body = MeshInstance3D.new()
+				dst_body.name = target_name
+				_skeleton.add_child(dst_body)
+			dst_body.mesh = src_body.mesh
+			dst_body.skin = _prepare_skin_for_skeleton(src_body.skin, src_skel)
+			dst_body.skeleton = NodePath("..")
+			dst_body.layers = 2
+			dst_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+			var mat_paths: Array = spec.get("materials", [])
+			var surf_count := dst_body.mesh.get_surface_count() if dst_body.mesh != null else 0
+			for surf_idx in range(mini(mat_paths.size(), surf_count)):
+				var mat := ResourceLoader.load(String(mat_paths[surf_idx])) as Material
+				if mat != null:
+					dst_body.set_surface_override_material(surf_idx, mat)
+
+			if hidden_hat_material != null and target_name == "Body_ColoredEyebrows" and surf_count > 5:
+				dst_body.set_surface_override_material(5, hidden_hat_material)
+
+		if bool(spec.get("update_hair", false)):
+			var src_hair := vrm_inst.find_child("Hair", true, false) as MeshInstance3D
+			var dst_hair := _skeleton.get_node_or_null("Hair") as MeshInstance3D
+			if src_hair != null and dst_hair != null:
+				var hair_layer_mask := 4 if character_label == "Player" else 2
+				dst_hair.mesh = src_hair.mesh
+				dst_hair.skin = _prepare_skin_for_skeleton(src_hair.skin, src_skel)
+				dst_hair.skeleton = NodePath("..")
+				dst_hair.layers = hair_layer_mask
+				dst_hair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				var hair_mat := ResourceLoader.load("res://materials/N00_000_Hair_00_HAIR (Instance).tres") as Material
+				if hair_mat != null and dst_hair.mesh != null and dst_hair.mesh.get_surface_count() > 0:
+					dst_hair.set_surface_override_material(0, hair_mat)
+
+		vrm_inst.free()
+
+
+func _prepare_skin_for_skeleton(src_skin: Skin, src_skel: Skeleton3D) -> Skin:
+	if src_skin == null or _skeleton == null:
+		return src_skin
+	var needs_remap := false
+	for i in range(src_skin.get_bind_count()):
+		var bname := String(src_skin.get_bind_name(i))
+		var target_name := String(_VRM_TO_HUMANOID_BONE_MAP.get(bname, bname))
+		if target_name != bname or _skeleton.find_bone(target_name) < 0:
+			needs_remap = true
+			break
+	if not needs_remap:
+		return src_skin
+
+	var remapped := src_skin.duplicate() as Skin
+	for i in range(remapped.get_bind_count()):
+		var raw_name := String(remapped.get_bind_name(i))
+		var target_name := String(_VRM_TO_HUMANOID_BONE_MAP.get(raw_name, raw_name))
+		if _skeleton.find_bone(target_name) >= 0:
+			if target_name != raw_name:
+				remapped.set_bind_name(i, StringName(target_name))
+			continue
+		if src_skel == null:
+			continue
+		var src_idx := src_skel.find_bone(raw_name)
+		if src_idx < 0 and target_name != raw_name:
+			src_idx = src_skel.find_bone(target_name)
+		if src_idx < 0:
+			continue
+		var cur := src_skel.get_bone_parent(src_idx)
+		while cur >= 0:
+			var cur_raw := String(src_skel.get_bone_name(cur))
+			var cur_target := String(_VRM_TO_HUMANOID_BONE_MAP.get(cur_raw, cur_raw))
+			if _skeleton.find_bone(cur_target) >= 0:
+				var rel := src_skel.get_bone_global_rest(cur).affine_inverse() * src_skel.get_bone_global_rest(src_idx)
+				remapped.set_bind_name(i, StringName(cur_target))
+				remapped.set_bind_pose(i, rel * remapped.get_bind_pose(i))
+				break
+			cur = src_skel.get_bone_parent(cur)
+	return remapped
+
+
+func _rebuild_outfits_list() -> void:
+	var valid: Array[MeshInstance3D] = []
+	for mesh_inst in outfits:
+		if mesh_inst != null and is_instance_valid(mesh_inst) and String(mesh_inst.name) not in ["Body", "HairShadowProxy", "FaceShadowProxy"]:
+			valid.append(mesh_inst)
+	if valid.is_empty() and _skeleton != null:
+		for spec in _COLORED_OUTFIT_SPECS:
+			var mesh_inst := _skeleton.get_node_or_null(String(spec["node"])) as MeshInstance3D
+			if mesh_inst != null:
+				valid.append(mesh_inst)
+	outfits = valid
+
+
+## Tworzy/synchronizuje cieniujące proxy (layers = 2, SHADOWS_ONLY) dla Hair i Face gracza.
+## W Godot 4 aktywna kamera FPP wyklucza warstwę 3 (bit 4) w cull_mask, co wyklucza węzły z tej warstwy także z map cieni (#77383).
+func _sync_player_head_shadow_proxies() -> void:
+	if _skeleton == null:
+		return
+	_sync_single_shadow_proxy("Hair", "HairShadowProxy")
+	_sync_single_shadow_proxy("Face", "FaceShadowProxy")
+
+
+func _sync_single_shadow_proxy(src_name: String, proxy_name: String) -> void:
+	var src_mesh := _skeleton.get_node_or_null(src_name) as MeshInstance3D
+	if src_mesh == null or src_mesh.mesh == null:
+		return
+	var proxy := _skeleton.get_node_or_null(proxy_name) as MeshInstance3D
+	if proxy == null:
+		proxy = MeshInstance3D.new()
+		proxy.name = proxy_name
+		_skeleton.add_child(proxy)
+	proxy.transform = src_mesh.transform
+	proxy.mesh = src_mesh.mesh
+	proxy.skin = src_mesh.skin
+	proxy.skeleton = NodePath("..")
+	proxy.layers = 2
+	proxy.visible = true
+	proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
+	var surf_count := proxy.mesh.get_surface_count()
+	for surf_idx in range(surf_count):
+		var mat: Material = src_mesh.get_surface_override_material(surf_idx)
+		if mat == null:
+			mat = proxy.mesh.surface_get_material(surf_idx)
+		if mat != null:
+			if mat.next_pass != null:
+				var shadow_mat := mat.duplicate() as Material
+				shadow_mat.next_pass = null
+				proxy.set_surface_override_material(surf_idx, shadow_mat)
+			else:
+				proxy.set_surface_override_material(surf_idx, mat)
+
+
+func _resolve_look_target() -> void:
+	var current_scene := get_tree().current_scene if get_tree() else null
+	if current_scene:
+		var player := current_scene.find_child("Player", true, false)
+		if player:
+			look_target = player.find_child("EyeTarget", true, false) as Node3D
+
+
+func _process(delta: float) -> void:
+	if _turn_cooldown_timer > 0.0:
+		_turn_cooldown_timer = maxf(_turn_cooldown_timer - delta, 0.0)
+
+	if not auto_turn_to_target:
+		return
+	if enable_npc_follow and (_walk_visual_active or _is_follow_moving):
+		_is_turning_to_target = false
+		return
+	if _talk_area and bool(_talk_area.get("_npc_turning")):
+		_is_turning_to_target = false
+		_turn_cooldown_timer = turn_cooldown
+		return
+	if look_target == null or not is_instance_valid(look_target):
+		_resolve_look_target()
+		if look_target == null:
+			return
+
+	var fwd_vec := _skeleton.global_transform.basis.z if _skeleton else global_transform.basis.z
+	var cur_fwd := Vector3(fwd_vec.x, 0.0, fwd_vec.z)
+	var to_target := Vector3(
+		look_target.global_position.x - global_position.x,
+		0.0,
+		look_target.global_position.z - global_position.z
+	)
+	if cur_fwd.length_squared() < 0.0001 or to_target.length_squared() < 0.0001:
+		return
+
+	var horiz_dist := to_target.length()
+	cur_fwd = cur_fwd.normalized()
+	var target_dir := to_target / horiz_dist
+	var delta_yaw := cur_fwd.signed_angle_to(target_dir, Vector3.UP)
+	var abs_deg := absf(rad_to_deg(delta_yaw))
+
+	if not _is_turning_to_target:
+		if turn_distance > 0.0 and horiz_dist > turn_distance:
+			return
+		if _turn_cooldown_timer > 0.0:
+			return
+		if abs_deg > turn_trigger_angle_deg:
+			_is_turning_to_target = true
+		else:
+			return
+
+	var desired_rot_y := rotation.y + delta_yaw
+	var t := clampf(1.0 - exp(-body_turn_speed * maxf(delta, 0.0001)), 0.0, 1.0)
+	rotation.y = lerp_angle(rotation.y, desired_rot_y, t)
+	if abs_deg <= turn_stop_angle_deg:
+		_is_turning_to_target = false
+		_turn_cooldown_timer = turn_cooldown
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if enable_npc_follow and InputMap.has_action(&"npc_follow") and event.is_action_pressed(&"npc_follow") and not event.is_echo():
+		if _can_toggle_follow_hotkey():
+			toggle_following(true)
+			get_viewport().set_input_as_handled()
+			return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode == switch_key:
+			next_outfit()
+			get_viewport().set_input_as_handled()
+			return
+		if enable_npc_follow and follow_toggle_key != KEY_NONE and event.physical_keycode == follow_toggle_key:
+			if _can_toggle_follow_hotkey():
+				toggle_following(true)
+				get_viewport().set_input_as_handled()
+
+
+func toggle_following(show_toast: bool = true) -> bool:
+	set_following(not is_following, show_toast)
+	return is_following
+
+
+func set_following(follow: bool, show_toast: bool = false) -> void:
+	if not enable_npc_follow:
+		return
+	is_following = follow
+	_breadcrumbs.clear()
+	_reset_avoidance_state()
+	_resolve_player_ref()
+	if is_following and _player_ref != null and is_instance_valid(_player_ref):
+		_breadcrumbs.append(_player_ref.global_position)
+	else:
+		_is_follow_moving = false
+		_walk_visual_active = false
+		_walk_anim_hold_timer = 0.0
+		if _collision_body != null:
+			_collision_body.velocity.x = 0.0
+			_collision_body.velocity.z = 0.0
+		_play_npc_idle_if_appropriate()
+	if show_toast and _player_ref != null and is_instance_valid(_player_ref) and _player_ref.has_method("show_pickup_toast"):
+		var msg := "Magician: Idę za Tobą" if is_following else "Magician: Zostaję tutaj"
+		_player_ref.call("show_pickup_toast", msg, 1.9, 0.35)
+
+
+func _can_toggle_follow_hotkey() -> bool:
+	if _talk_area != null and bool(_talk_area.get("is_talking")):
+		return false
+	_resolve_player_ref()
+	if _player_ref == null or not is_instance_valid(_player_ref):
+		return false
+	if bool(_player_ref.get("is_dead")) or bool(_player_ref.get("_is_respawning")) or bool(_player_ref.get("_is_waking_intro")):
+		return false
+	if bool(_player_ref.get("ui_locked")) or bool(_player_ref.get("dialogue_locked")):
+		return false
+	if is_following:
+		return true
+	if _talk_area != null and bool(_talk_area.get("player_in_range")):
+		return true
+	return _player_ref.global_position.distance_to(global_position) <= follow_toggle_max_distance
+
+
+func _resolve_player_ref() -> void:
+	if _player_ref != null and is_instance_valid(_player_ref):
+		return
+	var current_scene := get_tree().current_scene if get_tree() else null
+	if current_scene != null:
+		_player_ref = current_scene.find_child("Player", true, false) as Node3D
+
+
+func _setup_npc_follow() -> void:
+	_resolve_player_ref()
+	_anim_player = get_node_or_null("AnimationPlayer") as AnimationPlayer
+	_prepare_npc_animations()
+
+	_collision_body = get_node_or_null("CollisionBody") as CharacterBody3D
+	if _collision_body != null:
+		_collision_body.top_level = true
+		_collision_body.collision_layer = 1
+		_collision_body.collision_mask = 1
+		_collision_body.global_position = global_position
+		_collision_body.rotation = Vector3.ZERO
+		if not _collision_body.is_in_group(&"npc"):
+			_collision_body.add_to_group(&"npc")
+
+	_setup_npc_foot_align()
+
+
+func _prepare_npc_animations() -> void:
+	if _anim_player == null:
+		return
+	if _anim_player.has_animation(npc_idle_anim_name):
+		_npc_idle_anim = StringName(npc_idle_anim_name)
+	elif _anim_player.autoplay != &"":
+		_npc_idle_anim = _anim_player.autoplay
+
+	var target_walk := StringName(npc_walk_anim_name)
+	if not _anim_player.has_animation(target_walk) and _anim_player.has_animation_library(&"walk"):
+		var wlib := _anim_player.get_animation_library(&"walk")
+		var wlist := wlib.get_animation_list()
+		if not wlist.is_empty():
+			target_walk = StringName("walk/%s" % String(wlist[0]))
+
+	if _anim_player.has_animation(target_walk):
+		_npc_walk_anim = _duplicate_and_make_in_place_loop(target_walk)
+
+
+func _duplicate_and_make_in_place_loop(anim_name: StringName) -> StringName:
+	var full_name := String(anim_name)
+	var slash_idx := full_name.find("/")
+	if slash_idx < 0:
+		var direct_anim := _anim_player.get_animation(anim_name)
+		if direct_anim != null:
+			direct_anim.loop_mode = Animation.LOOP_LINEAR
+		return anim_name
+
+	var lib_name := StringName(full_name.substr(0, slash_idx))
+	var short_name := StringName(full_name.substr(slash_idx + 1))
+	var src_lib := _anim_player.get_animation_library(lib_name)
+	if src_lib == null:
+		return anim_name
+	var src_anim := src_lib.get_animation(short_name)
+	if src_anim == null:
+		return anim_name
+
+	var local_lib := src_lib.duplicate() as AnimationLibrary
+	var anim := src_anim.duplicate() as Animation
+	anim.loop_mode = Animation.LOOP_LINEAR
+	for t_idx in range(anim.get_track_count()):
+		if anim.track_get_type(t_idx) != Animation.TYPE_POSITION_3D:
+			continue
+		var t_path := String(anim.track_get_path(t_idx))
+		if t_path.ends_with(":Hips") or t_path.ends_with(":Root"):
+			var key_count := anim.track_get_key_count(t_idx)
+			if key_count <= 0:
+				continue
+			var base_pos: Vector3 = anim.track_get_key_value(t_idx, 0)
+			for k_idx in range(key_count):
+				var pos: Vector3 = anim.track_get_key_value(t_idx, k_idx)
+				anim.track_set_key_value(t_idx, k_idx, Vector3(base_pos.x, pos.y, base_pos.z))
+	local_lib.remove_animation(short_name)
+	local_lib.add_animation(short_name, anim)
+	_anim_player.remove_animation_library(lib_name)
+	_anim_player.add_animation_library(lib_name, local_lib)
+	return anim_name
+
+
+func _setup_npc_foot_align() -> void:
+	if _skeleton == null:
+		return
+	_npc_left_foot_idx = _skeleton.find_bone("LeftFoot")
+	_npc_right_foot_idx = _skeleton.find_bone("RightFoot")
+	_npc_left_toes_idx = _skeleton.find_bone("LeftToes")
+	_npc_right_toes_idx = _skeleton.find_bone("RightToes")
+	if _npc_left_foot_idx < 0 and _npc_right_foot_idx < 0:
+		return
+
+	_npc_foot_ray_left = RayCast3D.new()
+	_npc_foot_ray_left.name = "NPCFootRayLeft"
+	_npc_foot_ray_left.target_position = Vector3(0.0, -0.6, 0.0)
+	_npc_foot_ray_left.enabled = true
+	_npc_foot_ray_left.collide_with_areas = false
+	_npc_foot_ray_left.collide_with_bodies = true
+	if _collision_body != null:
+		_npc_foot_ray_left.add_exception(_collision_body)
+	add_child(_npc_foot_ray_left)
+
+	_npc_foot_ray_right = RayCast3D.new()
+	_npc_foot_ray_right.name = "NPCFootRayRight"
+	_npc_foot_ray_right.target_position = Vector3(0.0, -0.6, 0.0)
+	_npc_foot_ray_right.enabled = true
+	_npc_foot_ray_right.collide_with_areas = false
+	_npc_foot_ray_right.collide_with_bodies = true
+	if _collision_body != null:
+		_npc_foot_ray_right.add_exception(_collision_body)
+	add_child(_npc_foot_ray_right)
+
+	_npc_foot_modifier = SkeletonModifier3D.new()
+	_npc_foot_modifier.name = "NPCFootAlignModifier3D"
+	_npc_foot_modifier.set_script(_FootAlignModifierScript)
+	_npc_foot_modifier.set("left_foot_ray", _npc_foot_ray_left)
+	_npc_foot_modifier.set("right_foot_ray", _npc_foot_ray_right)
+	_npc_foot_modifier.influence = 0.0
+	_npc_foot_modifier.active = true
+	_skeleton.add_child(_npc_foot_modifier)
+
+
+func _update_npc_foot_rays() -> void:
+	if _skeleton == null:
+		return
+	_update_single_npc_foot_ray(_npc_foot_ray_left, _npc_left_foot_idx, _npc_left_toes_idx)
+	_update_single_npc_foot_ray(_npc_foot_ray_right, _npc_right_foot_idx, _npc_right_toes_idx)
+
+
+func _update_single_npc_foot_ray(ray: RayCast3D, foot_idx: int, toes_idx: int) -> void:
+	if ray == null or foot_idx < 0:
+		return
+	var foot_world := _skeleton.to_global(_skeleton.get_bone_global_pose(foot_idx).origin)
+	var sample_xz := foot_world
+	if toes_idx >= 0:
+		var toes_world := _skeleton.to_global(_skeleton.get_bone_global_pose(toes_idx).origin)
+		sample_xz = foot_world.lerp(toes_world, 0.45)
+	ray.global_position = Vector3(sample_xz.x, maxf(foot_world.y, global_position.y) + 0.30, sample_xz.z)
+	ray.force_raycast_update()
+
+
+func _physics_process(delta: float) -> void:
+	if not enable_npc_follow or _collision_body == null:
+		return
+
+	_resolve_player_ref()
+	var talking_to_npc := (
+		_talk_area != null
+		and bool(_talk_area.get("is_talking"))
+		and not bool(_talk_area.get("_is_object_dialogue"))
+	)
+	var player_unavailable := (
+		_player_ref == null
+		or not is_instance_valid(_player_ref)
+		or bool(_player_ref.get("is_dead"))
+		or bool(_player_ref.get("_is_respawning"))
+		or bool(_player_ref.get("_is_waking_intro"))
+	)
+
+	if not _collision_body.is_on_floor():
+		_collision_body.velocity.y -= _npc_gravity * delta
+	elif _collision_body.velocity.y < 0.0:
+		_collision_body.velocity.y = 0.0
+
+	if is_following and not player_unavailable:
+		var p_crumb := _player_ref.global_position
+		if _breadcrumbs.is_empty():
+			_breadcrumbs.append(p_crumb)
+		else:
+			var last_c := _breadcrumbs[_breadcrumbs.size() - 1]
+			var step_xz := Vector2(p_crumb.x - last_c.x, p_crumb.z - last_c.z).length()
+			if step_xz > 3.5:
+				_breadcrumbs.clear()
+				_breadcrumbs.append(p_crumb)
+			elif step_xz >= 0.50:
+				_breadcrumbs.append(p_crumb)
+				if _breadcrumbs.size() > 36:
+					_breadcrumbs.pop_front()
+
+	var wish_vel := Vector3.ZERO
+	var my_pos := _collision_body.global_position
+
+	if is_following and not talking_to_npc and not player_unavailable:
+		var p_pos := _player_ref.global_position
+		var to_player_xz := Vector3(p_pos.x - my_pos.x, 0.0, p_pos.z - my_pos.z)
+		var dist_to_player := to_player_xz.length()
+		var clear_to_player := _has_clear_walk_line(my_pos, p_pos)
+
+		if clear_to_player:
+			_breadcrumbs.clear()
+		elif not _breadcrumbs.is_empty():
+			for idx in range(_breadcrumbs.size() - 1, 0, -1):
+				if _has_clear_walk_line(my_pos, _breadcrumbs[idx]):
+					_breadcrumbs = _breadcrumbs.slice(idx)
+					break
+			while _breadcrumbs.size() > 1:
+				var d0 := Vector2(_breadcrumbs[0].x - my_pos.x, _breadcrumbs[0].z - my_pos.z).length()
+				if d0 <= 0.45:
+					_breadcrumbs.pop_front()
+				else:
+					break
+			if _breadcrumbs.size() == 1:
+				var d_last := Vector2(_breadcrumbs[0].x - my_pos.x, _breadcrumbs[0].z - my_pos.z).length()
+				if d_last <= 0.25:
+					_breadcrumbs.clear()
+
+		if _is_follow_moving:
+			if clear_to_player and dist_to_player <= stop_distance:
+				_is_follow_moving = false
+			elif not clear_to_player and _breadcrumbs.is_empty() and dist_to_player <= stop_distance:
+				_is_follow_moving = false
+		else:
+			if dist_to_player > stop_distance + follow_resume_margin:
+				_is_follow_moving = true
+			elif not clear_to_player and not _breadcrumbs.is_empty() and dist_to_player > stop_distance * 0.75:
+				_is_follow_moving = true
+
+		if _is_follow_moving:
+			var steer_target := p_pos if (clear_to_player or _breadcrumbs.is_empty()) else _breadcrumbs[0]
+			var to_steer := Vector3(steer_target.x - my_pos.x, 0.0, steer_target.z - my_pos.z)
+			if to_steer.length_squared() > 0.0004:
+				var desired_dir := to_steer.normalized()
+				var dist_to_steer := to_steer.length()
+				var move_dir := _compute_avoidance_direction(my_pos, desired_dir, dist_to_steer, delta)
+				var target_spd := follow_walk_speed
+				if dist_to_player > follow_catchup_distance:
+					var catch_t := clampf((dist_to_player - follow_catchup_distance) / 2.0, 0.0, 1.0)
+					target_spd = lerpf(follow_walk_speed, follow_catchup_speed, catch_t)
+				if _unstuck_timer <= 0.0 and clear_to_player and dist_to_player < stop_distance + 0.50:
+					var slow_t := clampf((dist_to_player - stop_distance) / 0.50, 0.25, 1.0)
+					target_spd *= slow_t
+				wish_vel = move_dir * target_spd
+		else:
+			_reset_avoidance_state()
+	else:
+		_is_follow_moving = false
+		_reset_avoidance_state()
+
+	var prev_xz := Vector2(my_pos.x, my_pos.z)
+	_collision_body.velocity.x = move_toward(_collision_body.velocity.x, wish_vel.x, follow_acceleration * delta)
+	_collision_body.velocity.z = move_toward(_collision_body.velocity.z, wish_vel.z, follow_acceleration * delta)
+
+	var pre_slide_vel := _collision_body.velocity
+	_collision_body.move_and_slide()
+	_pushed_unlocked_door_last_frame = _handle_npc_door_push_collisions(pre_slide_vel, wish_vel, delta)
+	global_position = _collision_body.global_position
+
+	var cur_xz := Vector2(global_position.x, global_position.z)
+	_update_unstuck_check(prev_xz, cur_xz, wish_vel, delta)
+	_last_follow_xz = cur_xz
+
+	var actual_horiz := Vector3(_collision_body.velocity.x, 0.0, _collision_body.velocity.z)
+	var horiz_speed := actual_horiz.length()
+	if _is_follow_moving and horiz_speed > 0.12:
+		_walk_anim_hold_timer = 0.10
+		_walk_visual_active = true
+	else:
+		_walk_anim_hold_timer = maxf(_walk_anim_hold_timer - delta, 0.0)
+		if _walk_anim_hold_timer <= 0.0:
+			_walk_visual_active = false
+
+	# Obrót przodem (+Z modelu Magician) w stronę ruchu lub gracza po zatrzymaniu
+	if _walk_visual_active:
+		var face_dir := actual_horiz.normalized() if horiz_speed > 0.22 else (wish_vel.normalized() if wish_vel.length_squared() > 0.001 else Vector3.ZERO)
+		if face_dir.length_squared() > 0.0001:
+			var desired_yaw := atan2(face_dir.x, face_dir.z)
+			rotation.y = lerp_angle(rotation.y, desired_yaw, clampf(follow_turn_speed * delta, 0.0, 1.0))
+			_is_turning_to_target = false
+			_turn_cooldown_timer = 0.4
+	elif is_following and not talking_to_npc and not player_unavailable:
+		var to_p := Vector3(_player_ref.global_position.x - global_position.x, 0.0, _player_ref.global_position.z - global_position.z)
+		if to_p.length_squared() > 0.01:
+			var desired_idle_yaw := atan2(to_p.x, to_p.z)
+			if absf(wrapf(desired_idle_yaw - rotation.y, -PI, PI)) > deg_to_rad(6.0):
+				rotation.y = lerp_angle(rotation.y, desired_idle_yaw, clampf(body_turn_speed * delta, 0.0, 1.0))
+
+	_update_npc_walk_animation_and_feet(horiz_speed, talking_to_npc, delta)
+
+
+func _update_npc_walk_animation_and_feet(horiz_speed: float, talking_to_npc: bool, delta: float) -> void:
+	if _npc_foot_modifier != null:
+		var target_foot_inf := 1.0 if _walk_visual_active else 0.0
+		_npc_foot_modifier.influence = move_toward(_npc_foot_modifier.influence, target_foot_inf, 6.0 * delta)
+		if _walk_visual_active or _npc_foot_modifier.influence > 0.005:
+			_update_npc_foot_rays()
+
+	if _anim_player == null:
+		return
+	if talking_to_npc and String(_anim_player.current_animation).begins_with("salute"):
+		_anim_player.speed_scale = 1.0
+		return
+
+	if _walk_visual_active and _npc_walk_anim != &"":
+		if _anim_player.current_animation != _npc_walk_anim:
+			_anim_player.play(_npc_walk_anim, 0.22)
+		_anim_player.speed_scale = clampf(horiz_speed / maxf(walk_anim_base_speed, 0.1), 0.65, 1.55)
+	else:
+		_play_npc_idle_if_appropriate()
+
+
+func _play_npc_idle_if_appropriate() -> void:
+	if _anim_player == null:
+		return
+	var cur_anim := String(_anim_player.current_animation)
+	if cur_anim.begins_with("salute") and _anim_player.is_playing():
+		_anim_player.speed_scale = 1.0
+		return
+	_anim_player.speed_scale = 1.0
+	if _npc_idle_anim != &"" and _anim_player.has_animation(_npc_idle_anim) and _anim_player.current_animation != _npc_idle_anim:
+		_anim_player.play(_npc_idle_anim, 0.22)
+
+
+func _reset_avoidance_state() -> void:
+	_avoid_side = 0.0
+	_avoid_commit_timer = 0.0
+	_smoothed_move_dir = Vector3.ZERO
+	_stuck_timer = 0.0
+	_unstuck_timer = 0.0
+	_unstuck_dir = Vector3.ZERO
+	_pushed_unlocked_door_last_frame = false
+
+
+func _compute_avoidance_direction(origin: Vector3, desired_dir: Vector3, dist_to_target: float, delta: float) -> Vector3:
+	var steer_goal := desired_dir
+	if _unstuck_timer > 0.0:
+		_unstuck_timer = maxf(_unstuck_timer - delta, 0.0)
+		if _unstuck_dir.length_squared() > 0.001:
+			var free_u := _probe_obstacle_distance(origin, _unstuck_dir, 0.75, 0.12)
+			if free_u < 0.30:
+				_unstuck_dir = (-_unstuck_dir).normalized()
+				_avoid_side = -_avoid_side
+			steer_goal = _unstuck_dir
+	else:
+		var probe_len := minf(avoidance_probe_distance, maxf(dist_to_target - 0.15, 0.55))
+		var d_fwd := _probe_obstacle_distance(origin, desired_dir, probe_len, 0.21)
+		if d_fwd >= probe_len - 0.02:
+			_avoid_commit_timer = maxf(_avoid_commit_timer - delta, 0.0)
+			if _avoid_commit_timer <= 0.0:
+				_avoid_side = 0.0
+			steer_goal = desired_dir
+		else:
+			var ang_narrow := deg_to_rad(avoidance_angle_deg)
+			var ang_wide := deg_to_rad(avoidance_wide_angle_deg)
+			var dir_l35 := desired_dir.rotated(Vector3.UP, ang_narrow)
+			var dir_r35 := desired_dir.rotated(Vector3.UP, -ang_narrow)
+			var dir_l70 := desired_dir.rotated(Vector3.UP, ang_wide)
+			var dir_r70 := desired_dir.rotated(Vector3.UP, -ang_wide)
+
+			var full_probe := avoidance_probe_distance
+			var d_l35 := _probe_obstacle_distance(origin, dir_l35, full_probe, 0.14)
+			var d_r35 := _probe_obstacle_distance(origin, dir_r35, full_probe, 0.14)
+			var d_l70 := _probe_obstacle_distance(origin, dir_l70, full_probe * 0.95, 0.0)
+			var d_r70 := _probe_obstacle_distance(origin, dir_r70, full_probe * 0.95, 0.0)
+
+			var score_l := d_l35 + 0.75 * d_l70
+			var score_r := d_r35 + 0.75 * d_r70
+
+			if _avoid_commit_timer > 0.0 and absf(_avoid_side) > 0.5:
+				_avoid_commit_timer = maxf(_avoid_commit_timer - delta, 0.0)
+				var chosen_35 := d_l35 if _avoid_side > 0.0 else d_r35
+				var chosen_70 := d_l70 if _avoid_side > 0.0 else d_r70
+				var other_score := score_r if _avoid_side > 0.0 else score_l
+				var chosen_score := score_l if _avoid_side > 0.0 else score_r
+				if chosen_35 < 0.38 and chosen_70 < 0.45 and other_score > chosen_score + 0.35:
+					_avoid_side = -_avoid_side
+					_avoid_commit_timer = 0.65
+			else:
+				_avoid_side = 1.0 if score_l >= score_r else -1.0
+				_avoid_commit_timer = 0.60
+
+			var side_d35 := d_l35 if _avoid_side > 0.0 else d_r35
+			var side_d70 := d_l70 if _avoid_side > 0.0 else d_r70
+			var blocked_ratio := clampf(1.0 - (d_fwd / maxf(probe_len, 0.2)), 0.0, 1.0)
+			var deflect_deg := lerpf(avoidance_angle_deg, avoidance_angle_deg + 22.0, blocked_ratio)
+			if side_d35 < full_probe * 0.70:
+				# Szeroki mebel (np. kanapa lub komoda z TV) — odbij mocniej wzdłuż krawędzi przeszkody
+				deflect_deg = lerpf(avoidance_wide_angle_deg, 88.0, blocked_ratio)
+				if side_d70 < 0.42:
+					deflect_deg = 98.0
+			steer_goal = desired_dir.rotated(Vector3.UP, deg_to_rad(deflect_deg) * _avoid_side).normalized()
+
+	if _smoothed_move_dir.length_squared() < 0.001:
+		_smoothed_move_dir = steer_goal
+	else:
+		var t := clampf(avoidance_steer_smooth * delta, 0.0, 1.0)
+		var blended := _smoothed_move_dir.lerp(steer_goal, t)
+		blended.y = 0.0
+		_smoothed_move_dir = blended.normalized() if blended.length_squared() > 0.0001 else steer_goal
+	return _smoothed_move_dir
+
+
+func _update_unstuck_check(prev_xz: Vector2, cur_xz: Vector2, wish_vel: Vector3, delta: float) -> void:
+	var wish_spd := Vector2(wish_vel.x, wish_vel.z).length()
+	if not _is_follow_moving or wish_spd < 0.45 or _pushed_unlocked_door_last_frame or _unstuck_timer > 0.0:
+		_stuck_timer = maxf(_stuck_timer - delta * 2.0, 0.0)
+		return
+
+	var real_progress_spd := prev_xz.distance_to(cur_xz) / maxf(delta, 0.0005)
+	if real_progress_spd < 0.25:
+		_stuck_timer += delta
+		if _stuck_timer >= unstuck_timeout:
+			_stuck_timer = 0.0
+			var base_dir := Vector3(wish_vel.x, 0.0, wish_vel.z).normalized()
+			var origin := _collision_body.global_position
+			var candidates: Array[float] = [65.0, -65.0, 95.0, -95.0, 125.0, -125.0]
+			var best_dir := base_dir.rotated(Vector3.UP, deg_to_rad(80.0))
+			var best_free := -1.0
+			var best_sign := 1.0
+			for ang_deg in candidates:
+				var cdir := base_dir.rotated(Vector3.UP, deg_to_rad(ang_deg)).normalized()
+				var free_d := _probe_obstacle_distance(origin, cdir, 1.35, 0.14)
+				if free_d > best_free:
+					best_free = free_d
+					best_dir = cdir
+					best_sign = 1.0 if ang_deg > 0.0 else -1.0
+			_unstuck_dir = best_dir
+			_unstuck_timer = unstuck_duration
+			_avoid_side = best_sign
+			_avoid_commit_timer = unstuck_duration + 0.35
+			_smoothed_move_dir = best_dir
+	else:
+		_stuck_timer = maxf(_stuck_timer - delta * 2.0, 0.0)
+
+
+## Sprawdza wolny dystans do statycznej przeszkody (na wysokości kolan/stolika 0.38 m oraz bioder/blatu 0.78 m),
+## wykluczając samego NPC, gracza, pochylnię schodów oraz odblokowane DoorLeafBody.
+func _probe_obstacle_distance(origin: Vector3, dir_xz: Vector3, max_dist: float, lateral_spread: float = 0.0) -> float:
+	var w3d := get_world_3d()
+	if w3d == null or w3d.direct_space_state == null or max_dist <= 0.01:
+		return max_dist
+	var dir := Vector3(dir_xz.x, 0.0, dir_xz.z)
+	if dir.length_squared() < 0.0001:
+		return max_dist
+	dir = dir.normalized()
+	var right := Vector3(-dir.z, 0.0, dir.x)
+
+	var offsets: Array[float] = [0.0]
+	if lateral_spread > 0.01:
+		offsets.append(lateral_spread)
+		offsets.append(-lateral_spread)
+
+	var heights: Array[float] = [0.38, 0.78]
+	var min_free := max_dist
+	for lat in offsets:
+		var lat_vec := right * lat
+		for h in heights:
+			var start := origin + lat_vec + Vector3(0.0, h, 0.0)
+			var finish := start + dir * min_free
+			var hit_d := _ray_distance_to_static_obstacle(w3d.direct_space_state, start, finish, min_free)
+			if hit_d < min_free:
+				min_free = hit_d
+	return min_free
+
+
+func _ray_distance_to_static_obstacle(space: PhysicsDirectSpaceState3D, start: Vector3, finish: Vector3, default_dist: float) -> float:
+	if start.distance_squared_to(finish) < 0.0004:
+		return default_dist
+	var exclude_rids: Array[RID] = []
+	if _collision_body != null:
+		exclude_rids.append(_collision_body.get_rid())
+	if _player_ref is CollisionObject3D:
+		exclude_rids.append((_player_ref as CollisionObject3D).get_rid())
+
+	for _attempt in range(4):
+		var query := PhysicsRayQueryParameters3D.create(start, finish, 1, exclude_rids)
+		query.collide_with_areas = false
+		query.hit_from_inside = false
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			return default_dist
+		var hit_normal: Vector3 = hit.get("normal", Vector3.UP)
+		if absf(hit_normal.y) >= 0.55:
+			# Podłoga, dywan albo rampa schodów — nie jest przeszkodą do omijania
+			var col_floor: Object = hit.get("collider")
+			if col_floor is CollisionObject3D:
+				exclude_rids.append((col_floor as CollisionObject3D).get_rid())
+				continue
+			return default_dist
+		var collider_obj: Object = hit.get("collider")
+		var door := _find_pushable_door(collider_obj)
+		if door != null and not bool(door.get("is_locked")) and collider_obj is CollisionObject3D:
+			exclude_rids.append((collider_obj as CollisionObject3D).get_rid())
+			continue
+		var hit_pos: Vector3 = hit.get("position", finish)
+		return start.distance_to(hit_pos)
+	return default_dist
+
+
+func _has_clear_walk_line(from_pos: Vector3, to_pos: Vector3) -> bool:
+	var w3d := get_world_3d()
+	if w3d == null or w3d.direct_space_state == null:
+		return true
+	var space := w3d.direct_space_state
+	var horiz_dist := Vector2(to_pos.x - from_pos.x, to_pos.z - from_pos.z).length()
+	if horiz_dist < 0.12:
+		return true
+	for h in [0.38, 0.85]:
+		var start := from_pos + Vector3(0.0, h, 0.0)
+		var finish := to_pos + Vector3(0.0, h, 0.0)
+		var total_len := start.distance_to(finish)
+		var free_len := _ray_distance_to_static_obstacle(space, start, finish, total_len)
+		if free_len < total_len - 0.05:
+			return false
+	return true
+
+
+func _handle_npc_door_push_collisions(pre_slide_vel: Vector3, wish_vel: Vector3, delta: float) -> bool:
+	if _collision_body == null:
+		return false
+	var pushed_unlocked := false
+	var best_pushes: Dictionary = {}
+	var horiz_pre := Vector3(pre_slide_vel.x, 0.0, pre_slide_vel.z)
+	var horiz_wish := Vector3(wish_vel.x, 0.0, wish_vel.z)
+	var col_count := _collision_body.get_slide_collision_count()
+	for i in range(col_count):
+		var col := _collision_body.get_slide_collision(i)
+		if col == null:
+			continue
+		var collider_obj := col.get_collider()
+		var door := _find_pushable_door(collider_obj)
+		if door == null:
+			continue
+		var n := col.get_normal()
+		var horiz_n := Vector3(n.x, 0.0, n.z)
+		if horiz_n.length_squared() < 0.01:
+			continue
+		horiz_n = horiz_n.normalized()
+		var push_speed := maxf(-horiz_pre.dot(horiz_n), -horiz_wish.dot(horiz_n))
+		if push_speed < 0.05:
+			continue
+		var contact_pos := col.get_position()
+		if collider_obj is Node3D:
+			var leaf_node := collider_obj as Node3D
+			var hinge_node := leaf_node.get_parent() as Node3D
+			if hinge_node != null:
+				var r_xz := Vector2(contact_pos.x - hinge_node.global_position.x, contact_pos.z - hinge_node.global_position.z).length()
+				if r_xz < 0.32:
+					contact_pos = leaf_node.global_position
+		var did := door.get_instance_id()
+		if not best_pushes.has(did) or push_speed > float(best_pushes[did]["speed"]):
+			best_pushes[did] = {
+				"door": door,
+				"pos": contact_pos,
+				"normal": horiz_n,
+				"speed": maxf(push_speed, 1.8),
+			}
+	for did in best_pushes:
+		var hit: Dictionary = best_pushes[did]
+		var door_node: Node = hit["door"]
+		if not bool(door_node.get("is_locked")):
+			pushed_unlocked = true
+		door_node.call("apply_body_push", _collision_body, hit["pos"], hit["normal"], hit["speed"], delta)
+	return pushed_unlocked
+
+
+func _find_pushable_door(collider: Object) -> Node:
+	var cur := collider as Node
+	if cur == null or cur.name != "DoorLeafBody":
+		return null
+	var hinge := cur.get_parent()
+	if hinge == null:
+		return null
+	var door := hinge.get_parent()
+	if door != null and door.has_method("apply_body_push"):
+		return door
+	return null
+
+
+func next_outfit() -> void:
+	if outfits.is_empty():
+		return
+	_apply_outfit((current_index + 1) % outfits.size(), true)
+
+
+func select_outfit(target_idx: int) -> void:
+	if outfits.is_empty():
+		return
+	_apply_outfit(target_idx, true)
+
+
+func get_outfit_display_names() -> Array[String]:
+	var names: Array[String] = []
+	for mesh_inst in outfits:
+		if mesh_inst == null:
+			names.append("(pusty)")
+		else:
+			names.append(_format_outfit_name(String(mesh_inst.name)))
+	return names
+
+
+func _format_outfit_name(raw_name: String) -> String:
+	match raw_name:
+		"Body_ColoredEyebrows":
+			return "Klasyczny (Colored Eyebrows)"
+		"Body_BaseWhiteColored":
+			return "Biała sukienka (Base White Colored)"
+		"Body_BathTowelColored":
+			return "Ręcznik (Bath Towel Colored)"
+		"Body_SchoolDayColored":
+			return "Mundurek szkolny (School Day Colored)"
+	var cleaned := raw_name.trim_prefix("Body_")
+	return cleaned.replace("_", " ")
+
+
+func _apply_outfit(target_idx: int, log_change: bool) -> void:
+	if outfits.is_empty():
+		return
+	current_index = posmod(target_idx, outfits.size())
+	var active_mesh := outfits[current_index]
+	for i in range(outfits.size()):
+		var mesh_inst := outfits[i]
+		if mesh_inst == null:
+			continue
+		mesh_inst.layers = 2
+		mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mesh_inst.visible = (i == current_index)
+
+	var skel := get_node_or_null("GeneralSkeleton")
+	if skel:
+		var is_player := (character_label == "Player")
+		var head_mask := 4 if is_player else 2
+		var hair_proxy := skel.get_node_or_null("HairShadowProxy") as MeshInstance3D
+		var face_proxy := skel.get_node_or_null("FaceShadowProxy") as MeshInstance3D
+		var has_hair_proxy := is_player and hair_proxy != null and hair_proxy.mesh != null
+		var has_face_proxy := is_player and face_proxy != null and face_proxy.mesh != null
+		for child in skel.get_children():
+			if child is MeshInstance3D:
+				if child.name == "Hair":
+					child.layers = head_mask
+					child.visible = true
+					child.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if has_hair_proxy else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				elif child.name == "Face":
+					child.layers = head_mask
+					child.visible = true
+					child.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if has_face_proxy else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				elif child.name in ["HairShadowProxy", "FaceShadowProxy"]:
+					child.layers = 2
+					child.visible = is_player
+					child.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				elif child != active_mesh:
+					child.visible = false
+
+	if log_change and active_mesh != null:
+		var label: String = character_label if not character_label.is_empty() else String(name)
+		print("[%s] Aktywny strój: %s" % [label, active_mesh.name])
+
+
+## Ustawia parametr blood_amount (0.0..1.0) w cel_shading.gdshader na materiałach ubrań oraz skóry postaci.
+func set_blood_amount(amount: float, include_skin: bool = true, include_face: bool = true) -> void:
+	blood_amount = clampf(amount, 0.0, 1.0)
+	_apply_blood_to_outfits(include_skin and include_body_skin_blood, include_face and include_face_blood)
+
+
+func get_blood_amount() -> float:
+	return blood_amount
+
+
+func _apply_blood_to_outfits(include_skin: bool = true, include_face: bool = true) -> void:
+	for mesh_inst in outfits:
+		if mesh_inst == null or not is_instance_valid(mesh_inst) or mesh_inst.mesh == null:
+			continue
+		_apply_blood_to_mesh(mesh_inst, blood_amount, include_skin, false)
+
+	if include_face and _skeleton != null:
+		var face_node := _skeleton.get_node_or_null("Face") as MeshInstance3D
+		if face_node != null and is_instance_valid(face_node) and face_node.mesh != null:
+			_apply_blood_to_mesh(face_node, blood_amount * face_blood_scale, true, true)
+
+
+func _apply_blood_to_mesh(mesh_inst: MeshInstance3D, target_amount: float, include_skin: bool, is_face_mesh: bool) -> void:
+	var surf_count := mesh_inst.mesh.get_surface_count()
+	for surf_idx in range(surf_count):
+		var mat := mesh_inst.get_surface_override_material(surf_idx)
+		if mat == null:
+			mat = mesh_inst.mesh.surface_get_material(surf_idx)
+		if not (mat is ShaderMaterial):
+			continue
+		if hidden_hat_material != null and mat == hidden_hat_material:
+			continue
+		var shader_mat := mat as ShaderMaterial
+		if not _is_blood_surface(mesh_inst, shader_mat, include_skin, is_face_mesh):
+			continue
+		if not _unique_blood_mats.has(shader_mat):
+			if target_amount <= 0.001:
+				continue
+			var cloned := shader_mat.duplicate() as ShaderMaterial
+			mesh_inst.set_surface_override_material(surf_idx, cloned)
+			_unique_blood_mats[cloned] = true
+			shader_mat = cloned
+		shader_mat.set_shader_parameter("blood_amount", target_amount)
+
+
+func _is_blood_surface(mesh_inst: MeshInstance3D, shader_mat: ShaderMaterial, include_skin: bool, is_face_mesh: bool) -> bool:
+	var mat_id := "%s %s" % [String(shader_mat.resource_name), String(shader_mat.resource_path)]
+	if is_face_mesh:
+		return "Face_00_SKIN" in mat_id
+	if "_HAIR" in mat_id:
+		return false
+	if include_skin:
+		return true
+	if "_SKIN" in mat_id:
+		return String(mesh_inst.name) == "Body_BaseWhiteColored"
+	return true

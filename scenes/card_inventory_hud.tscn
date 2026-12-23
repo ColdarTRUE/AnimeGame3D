@@ -1,0 +1,166 @@
+[gd_scene format=3 uid="uid://c6invcard2026"]
+
+[ext_resource type="Script" path="res://scripts/card_inventory_hud.gd" id="1_inv_script"]
+[ext_resource type="Script" path="res://addons/controller_icons/objects/ControllerIconTexture.gd" id="2_ctrl_icon"]
+
+[sub_resource type="Texture2D" id="Texture2D_icon_inv_toggle"]
+resource_local_to_scene = false
+resource_name = ""
+script = ExtResource("2_ctrl_icon")
+path = "inventory_toggle"
+show_mode = 0
+force_type = 0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inv_panel"]
+bg_color = Color(0.06, 0.07, 0.14, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.56, 0.85, 0.68)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inv_btn_normal"]
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
+bg_color = Color(0.09, 0.11, 0.21, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.56, 0.85, 0.6)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inv_btn_hover"]
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
+bg_color = Color(0.18, 0.24, 0.42, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.7, 0.82, 1, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inv_btn_pressed"]
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
+bg_color = Color(0.24, 0.34, 0.58, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85, 0.92, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="CardInventoryHUD" type="CanvasLayer" unique_id=1899000101]
+layer = 16
+visible = false
+script = ExtResource("1_inv_script")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1899000102]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.07, 0.5)
+
+[node name="Panel" type="Panel" parent="." unique_id=1899000103]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -250.0
+offset_top = -195.0
+offset_right = 250.0
+offset_bottom = 195.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_inv_panel")
+
+[node name="Margin" type="MarginContainer" parent="Panel" unique_id=1899000104]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin" unique_id=1899000105]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="Panel/Margin/VBox" unique_id=1899000106]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "Zebrane przedmioty"
+horizontal_alignment = 1
+
+[node name="CountLabel" type="Label" parent="Panel/Margin/VBox" unique_id=1899000107]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.8, 0.95, 0.88)
+theme_override_font_sizes/font_size = 13
+text = "Zebrane przedmioty: 0"
+horizontal_alignment = 1
+
+[node name="EmptyLabel" type="Label" parent="Panel/Margin/VBox" unique_id=1899000108]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.78, 0.84, 0.96, 0.88)
+theme_override_font_sizes/font_size = 17
+text = "Nie masz jeszcze żadnych kart"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CardsScroll" type="ScrollContainer" parent="Panel/Margin/VBox" unique_id=1899000109]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="CardsList" type="VBoxContainer" parent="Panel/Margin/VBox/CardsScroll" unique_id=1899000110]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="CloseBtn" type="Button" parent="Panel/Margin/VBox" unique_id=1899000111]
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.93, 0.95, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.92, 1, 1)
+theme_override_constants/h_separation = 8
+theme_override_constants/icon_max_width = 24
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_inv_btn_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_inv_btn_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_inv_btn_hover")
+text = "Zamknij"
+icon = SubResource("Texture2D_icon_inv_toggle")
+icon_alignment = 2
+expand_icon = true
