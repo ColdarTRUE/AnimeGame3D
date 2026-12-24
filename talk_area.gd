@@ -8,6 +8,7 @@ extends Area3D
 @export var choices_container: Container
 
 @export var speaker_name: String = "Magician"
+@export var prompt_text: String = "Porozmawiaj"
 @export var start_node_id: String = "start"
 @export_multiline var lines: Array[String] = [
 	"Hej... w końcu tu trafiłeś.",
@@ -258,16 +259,29 @@ func _ready() -> void:
 
 
 func _can_show_prompt() -> bool:
-	if not player_in_range or is_talking:
+	if is_talking:
 		return false
 	if _player == null or not is_instance_valid(_player):
 		var scene_root := get_tree().current_scene if get_tree() else null
 		if scene_root:
 			_player = scene_root.find_child("Player", true, false) as Node3D
-	if _player != null and is_instance_valid(_player):
-		if bool(_player.get("is_dead")) or bool(_player.get("_is_waking_intro")) or bool(_player.get("dialogue_locked")) or bool(_player.get("ui_locked")):
-			return false
-	return true
+	if _player == null or not is_instance_valid(_player):
+		return false
+	if bool(_player.get("is_dead")) or bool(_player.get("_is_waking_intro")) or bool(_player.get("dialogue_locked")) or bool(_player.get("ui_locked")):
+		return false
+	return _player.get("_current_interactable") == self
+
+
+func get_interact_prompt() -> String:
+	return prompt_text
+
+
+func interact(player: Node = null) -> void:
+	if player is Node3D:
+		_player = player as Node3D
+	if is_talking:
+		return
+	start_dialogue()
 
 
 func _process(delta: float) -> void:
@@ -302,7 +316,9 @@ func _process(delta: float) -> void:
 
 	if _npc_turning and _player and is_instance_valid(_player):
 		var npc := get_parent() as Node3D
-		if npc:
+		if npc and (bool(npc.get("is_sitting")) or bool(npc.get("is_walking_to_seat"))):
+			_npc_turning = false
+		elif npc:
 			var to_player := _player.global_position - npc.global_position
 			to_player.y = 0.0
 			if to_player.length_squared() > 0.0001:
@@ -335,14 +351,7 @@ func _on_body_exited(body: Node3D) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_talking:
-		var start_pressed := false
-		if InputMap.has_action(&"interact") and event.is_action_pressed(&"interact") and not event.is_echo():
-			start_pressed = true
-		elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E:
-			start_pressed = true
-		if _can_show_prompt() and start_pressed:
-			start_dialogue()
-			get_viewport().set_input_as_handled()
+		# Rozpoczęcie rozmowy obsługuje wyłącznie InteractRayCast w player.gd przez interact().
 		return
 
 	if event.is_action_pressed("ui_cancel") or (InputMap.has_action(&"ui_cancel_menu") and event.is_action_pressed(&"ui_cancel_menu")):
@@ -385,7 +394,7 @@ func _keycode_to_choice_index(keycode: int) -> int:
 
 
 func is_prompt_active() -> bool:
-	return player_in_range and not is_talking
+	return _can_show_prompt()
 
 
 func _ensure_follow_dialogue_nodes() -> void:
@@ -489,7 +498,10 @@ func start_dialogue() -> void:
 
 	# Jeśli tułów NPC stoi bokiem/tyłem do gracza, delikatnie obróć Magician w jego kierunku
 	var npc := get_parent() as Node3D
-	if npc and _player:
+	var npc_busy_sitting := npc != null and (bool(npc.get("is_sitting")) or bool(npc.get("is_walking_to_seat")))
+	if npc_busy_sitting:
+		_npc_turning = false
+	elif npc and _player:
 		var to_player := _player.global_position - npc.global_position
 		to_player.y = 0.0
 		if to_player.length_squared() > 0.0001:
@@ -502,7 +514,7 @@ func start_dialogue() -> void:
 	else:
 		_show_line_entry({"text": _active_lines[line_index], "emotion": "neutral"})
 
-	if _anim_player and _anim_player.has_animation(_salute_anim):
+	if not npc_busy_sitting and _anim_player and _anim_player.has_animation(_salute_anim):
 		_anim_player.play(_salute_anim, 0.2)
 
 
@@ -746,6 +758,11 @@ func _end_dialogue() -> void:
 	if _player and is_instance_valid(_player) and _player.has_method("set_dialogue_locked"):
 		_player.call("set_dialogue_locked", false)
 	_reset_mouth_to_closed_rest()
+	var npc := get_parent()
+	if npc != null and bool(npc.get("is_sitting")) and not bool(npc.get("_is_sit_transitioning")):
+		if _anim_player and _anim_player.has_animation(&"sit/sitting_idle") and _anim_player.current_animation != &"sit/sitting_idle":
+			_anim_player.speed_scale = 1.0
+			_anim_player.play(&"sit/sitting_idle", 0.2)
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	var can_show_after := _can_show_prompt()
 	if can_show_after:
@@ -766,6 +783,9 @@ func _get_npc_face_position() -> Vector3:
 
 
 func _on_animation_finished(anim_name: StringName) -> void:
+	var npc := get_parent()
+	if npc != null and (bool(npc.get("is_sitting")) or bool(npc.get("is_walking_to_seat"))):
+		return
 	if anim_name == _salute_anim and _anim_player and _idle_anim != &"" and _anim_player.has_animation(_idle_anim):
 		_anim_player.play(_idle_anim, 0.2)
 

@@ -26,11 +26,11 @@ func _on_body_exited(body: Node3D) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _player_in_range == null or _seat_point == null:
 		return
-	if event.is_action_pressed("interact"):
-		if _player_in_range.is_sitting:
-			_player_in_range.exit_seat()
-		else:
-			_player_in_range.enter_seat(self, _seat_point.global_transform)
+	if _player_in_range.is_sitting or _player_in_range.is_sit_transitioning:
+		return
+	if event.is_action_pressed("interact") and not event.is_echo():
+		_player_in_range.enter_seat(self, _seat_point.global_transform)
+		get_viewport().set_input_as_handled()
 			
 func interact(player: Node = null) -> void:
 	var target: Node = player if player != null else _player_in_range

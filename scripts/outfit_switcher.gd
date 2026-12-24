@@ -150,6 +150,21 @@ const _VRM_TO_HUMANOID_BONE_MAP: Dictionary = {
 @export var avoidance_steer_smooth: float = 9.0
 @export var unstuck_timeout: float = 0.5
 @export var unstuck_duration: float = 0.6
+@export var npc_sit_stand_delay: float = 0.7
+@export var npc_sit_max_distance: float = 5.5
+
+var is_walking_to_seat: bool = false
+var is_sitting: bool = false
+var target_seat_point: Node3D = null
+var _is_sit_transitioning: bool = false
+var _stand_requested: bool = false
+var _was_following_before_sit: bool = false
+var _saved_pos_before_sit: Vector3 = Vector3.ZERO
+var _sit_stand_delay_tween: Tween
+var _seat_snap_tween: Tween
+var _seat_stuck_timer: float = 0.0
+var _seat_best_dist: float = INF
+var _sit_retry_timer: float = 0.0
 
 var _skeleton: Skeleton3D
 var _talk_area: Node
@@ -367,6 +382,9 @@ func _process(delta: float) -> void:
 
 	if not auto_turn_to_target:
 		return
+	if is_sitting or is_walking_to_seat:
+		_is_turning_to_target = false
+		return
 	if enable_npc_follow and (_walk_visual_active or _is_follow_moving):
 		_is_turning_to_target = false
 		return
@@ -439,6 +457,12 @@ func set_following(follow: bool, show_toast: bool = false) -> void:
 	if not enable_npc_follow:
 		return
 	is_following = follow
+	if is_sitting or is_walking_to_seat:
+		_was_following_before_sit = follow
+		if show_toast and _player_ref != null and is_instance_valid(_player_ref) and _player_ref.has_method("show_pickup_toast"):
+			var msg_sit := "Magician: Idę za Tobą" if is_following else "Magician: Zostaję tutaj"
+			_player_ref.call("show_pickup_toast", msg_sit, 1.9, 0.35)
+		return
 	_breadcrumbs.clear()
 	_reset_avoidance_state()
 	_resolve_player_ref()
@@ -517,6 +541,187 @@ func _prepare_npc_animations() -> void:
 
 	if _anim_player.has_animation(target_walk):
 		_npc_walk_anim = _duplicate_and_make_in_place_loop(target_walk)
+
+	for anim_key in [&"sit/sitting_enter", &"sit/sitting_exit"]:
+		if _anim_player.has_animation(anim_key):
+			var sit_anim := _anim_player.get_animation(anim_key)
+			if sit_anim != null:
+				sit_anim.loop_mode = Animation.LOOP_NONE
+	if _anim_player.has_animation(&"sit/sitting_idle"):
+		var sit_idle := _anim_player.get_animation(&"sit/sitting_idle")
+		if sit_idle != null:
+			sit_idle.loop_mode = Animation.LOOP_LINEAR
+
+
+func _kill_sit_stand_delay_tween() -> void:
+	if _sit_stand_delay_tween and _sit_stand_delay_tween.is_valid():
+		_sit_stand_delay_tween.kill()
+	_sit_stand_delay_tween = null
+
+
+func _kill_seat_snap_tween() -> void:
+	if _seat_snap_tween and _seat_snap_tween.is_valid():
+		_seat_snap_tween.kill()
+	_seat_snap_tween = null
+
+
+func go_to_seat(seat_point: Node3D, quiet: bool = false) -> void:
+	if not enable_npc_follow or seat_point == null or _collision_body == null:
+		return
+	if _talk_area != null and bool(_talk_area.get("is_talking")) and not bool(_talk_area.get("_is_object_dialogue")):
+		return
+	var my_pos := _collision_body.global_position
+	var seat_pos := seat_point.global_position
+	var dist_xz := Vector2(seat_pos.x - my_pos.x, seat_pos.z - my_pos.z).length()
+	var blocked := _has_wall_between(my_pos, seat_pos)
+	if dist_xz > npc_sit_max_distance or blocked:
+		if not quiet:
+			print("[NPC Seat] Pominięto %s (dist=%.2fm, max=%.2fm, wall=%s)" % [seat_point.name, dist_xz, npc_sit_max_distance, str(blocked)])
+		return
+	_kill_sit_stand_delay_tween()
+	_kill_seat_snap_tween()
+	_stand_requested = false
+	if is_sitting or (is_walking_to_seat and target_seat_point == seat_point):
+		return
+	if not is_walking_to_seat:
+		_was_following_before_sit = is_following
+	is_walking_to_seat = true
+	target_seat_point = seat_point
+	_seat_stuck_timer = 0.0
+	_seat_best_dist = dist_xz
+	_is_follow_moving = true
+	_breadcrumbs.clear()
+	_reset_avoidance_state()
+	print("[NPC Seat] Start podejścia -> %s (dist=%.2fm)" % [seat_point.name, dist_xz])
+
+
+func _has_wall_between(from_pos: Vector3, to_pos: Vector3) -> bool:
+	var w3d := get_world_3d()
+	if w3d == null or w3d.direct_space_state == null:
+		return false
+	# Promień na wysokości 1.5 m mija stoły/krzesła, ale trafia w ściany i zamknięte drzwi.
+	var start := from_pos + Vector3(0.0, 1.5, 0.0)
+	var finish := to_pos + Vector3(0.0, 1.5, 0.0)
+	var total_len := start.distance_to(finish)
+	if total_len < 0.2:
+		return false
+	var free_len := _ray_distance_to_static_obstacle(w3d.direct_space_state, start, finish, total_len)
+	return free_len < total_len - 0.15
+
+
+func request_stand_up(delay_sec: float = -1.0) -> void:
+	if not enable_npc_follow:
+		return
+	_kill_sit_stand_delay_tween()
+	if is_walking_to_seat:
+		_kill_seat_snap_tween()
+		is_walking_to_seat = false
+		target_seat_point = null
+		_seat_stuck_timer = 0.0
+		_seat_best_dist = INF
+		_is_follow_moving = false
+		_reset_avoidance_state()
+		is_following = _was_following_before_sit
+		return
+	if not is_sitting:
+		return
+	_stand_requested = true
+	if _is_sit_transitioning:
+		return
+	var wait_time := npc_sit_stand_delay if delay_sec < 0.0 else delay_sec
+	if wait_time <= 0.0:
+		_stand_up_from_seat()
+		return
+	_sit_stand_delay_tween = create_tween()
+	_sit_stand_delay_tween.tween_interval(wait_time)
+	_sit_stand_delay_tween.tween_callback(_stand_up_from_seat)
+
+
+func _begin_npc_sit(seat_point: Node3D) -> void:
+	is_walking_to_seat = false
+	is_sitting = true
+	_is_sit_transitioning = true
+	_seat_stuck_timer = 0.0
+	_seat_best_dist = INF
+	_is_follow_moving = false
+	_walk_visual_active = false
+	_walk_anim_hold_timer = 0.0
+	_is_turning_to_target = false
+	_saved_pos_before_sit = global_position
+	_reset_avoidance_state()
+
+	# SeatPoint jest zorientowany pod Playera (-Z przód), a model Magician patrzy w +Z -> obrót o PI.
+	var target_pos := seat_point.global_position
+	var target_yaw := seat_point.global_transform.basis.get_euler().y + PI
+	if _collision_body != null:
+		_collision_body.velocity = Vector3.ZERO
+		# Bez kolizji z krzesłem/stołem, ale zostawiamy collision_layer = 1 pod InteractRayCast.
+		_collision_body.collision_mask = 0
+	if _npc_foot_modifier != null:
+		_npc_foot_modifier.influence = 0.0
+
+	var snap_dist := Vector2(target_pos.x - global_position.x, target_pos.z - global_position.z).length()
+	if snap_dist > 0.05:
+		_kill_seat_snap_tween()
+		var start_yaw := rotation.y
+		var delta_yaw := wrapf(target_yaw - start_yaw, -PI, PI)
+		_seat_snap_tween = create_tween()
+		_seat_snap_tween.parallel().tween_property(self, "global_position", target_pos, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_seat_snap_tween.parallel().tween_property(self, "rotation:y", start_yaw + delta_yaw, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		if _collision_body != null:
+			_seat_snap_tween.parallel().tween_property(_collision_body, "global_position", target_pos, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		await _seat_snap_tween.finished
+		if not is_sitting:
+			return
+
+	global_position = target_pos
+	rotation = Vector3(0.0, target_yaw, 0.0)
+	if _collision_body != null:
+		_collision_body.velocity = Vector3.ZERO
+		_collision_body.global_position = target_pos
+
+	if _anim_player != null and _anim_player.has_animation(&"sit/sitting_enter"):
+		print("[NPC Seat] Start animacji sit/sitting_enter na %s" % seat_point.name)
+		_anim_player.speed_scale = 1.0
+		_anim_player.play(&"sit/sitting_enter", 0.15)
+		await _anim_player.animation_finished
+
+	if not is_sitting:
+		return
+	if _stand_requested:
+		_is_sit_transitioning = false
+		_stand_up_from_seat()
+		return
+	if _anim_player != null and _anim_player.has_animation(&"sit/sitting_idle"):
+		print("[NPC Seat] Przejście na sit/sitting_idle na %s" % seat_point.name)
+		_anim_player.speed_scale = 1.0
+		_anim_player.play(&"sit/sitting_idle", 0.2)
+	_is_sit_transitioning = false
+
+
+func _stand_up_from_seat() -> void:
+	if not is_sitting or _is_sit_transitioning:
+		return
+	_is_sit_transitioning = true
+	_stand_requested = false
+
+	if _anim_player != null and _anim_player.has_animation(&"sit/sitting_exit"):
+		_anim_player.speed_scale = 1.0
+		_anim_player.play(&"sit/sitting_exit", 0.15)
+		await _anim_player.animation_finished
+
+	if not is_sitting:
+		return
+	is_sitting = false
+	_is_sit_transitioning = false
+	target_seat_point = null
+	global_position = _saved_pos_before_sit
+	if _collision_body != null:
+		_collision_body.global_position = _saved_pos_before_sit
+		_collision_body.velocity = Vector3.ZERO
+		_collision_body.collision_mask = 1
+	is_following = _was_following_before_sit
+	_play_npc_idle_if_appropriate()
 
 
 func _duplicate_and_make_in_place_loop(anim_name: StringName) -> StringName:
@@ -621,6 +826,12 @@ func _update_single_npc_foot_ray(ray: RayCast3D, foot_idx: int, toes_idx: int) -
 func _physics_process(delta: float) -> void:
 	if not enable_npc_follow or _collision_body == null:
 		return
+	if is_sitting:
+		_collision_body.velocity = Vector3.ZERO
+		if not _is_sit_transitioning and _anim_player != null and _anim_player.has_animation(&"sit/sitting_idle") and _anim_player.current_animation != &"sit/sitting_idle":
+			_anim_player.speed_scale = 1.0
+			_anim_player.play(&"sit/sitting_idle", 0.2)
+		return
 
 	_resolve_player_ref()
 	var talking_to_npc := (
@@ -641,7 +852,7 @@ func _physics_process(delta: float) -> void:
 	elif _collision_body.velocity.y < 0.0:
 		_collision_body.velocity.y = 0.0
 
-	if is_following and not player_unavailable:
+	if is_following and not is_walking_to_seat and not player_unavailable:
 		var p_crumb := _player_ref.global_position
 		if _breadcrumbs.is_empty():
 			_breadcrumbs.append(p_crumb)
@@ -659,7 +870,45 @@ func _physics_process(delta: float) -> void:
 	var wish_vel := Vector3.ZERO
 	var my_pos := _collision_body.global_position
 
-	if is_following and not talking_to_npc and not player_unavailable:
+	# Automatyczne ponowienie podejścia do wolnego krzesła, gdy gracz usiadł zanim NPC doszedł.
+	if is_following and not is_sitting and not is_walking_to_seat and not talking_to_npc and not player_unavailable and bool(_player_ref.get("is_sitting")):
+		_sit_retry_timer -= delta
+		if _sit_retry_timer <= 0.0:
+			_sit_retry_timer = 0.25
+			if _player_ref.has_method("get_free_table_seat"):
+				var free_seat := _player_ref.call("get_free_table_seat", my_pos) as Node3D
+				if free_seat != null:
+					go_to_seat(free_seat, true)
+	else:
+		_sit_retry_timer = 0.0
+
+	if is_walking_to_seat and target_seat_point != null and is_instance_valid(target_seat_point) and not talking_to_npc:
+		var seat_pos := target_seat_point.global_position
+		var to_seat_xz := Vector3(seat_pos.x - my_pos.x, 0.0, seat_pos.z - my_pos.z)
+		var dist_to_seat := to_seat_xz.length()
+		if dist_to_seat <= 0.65:
+			print("[NPC Seat] Zaliczono dojście -> %s (dist=%.2fm, próg=0.65m)" % [target_seat_point.name, dist_to_seat])
+			_begin_npc_sit(target_seat_point)
+			return
+		if dist_to_seat < 1.2:
+			if dist_to_seat < _seat_best_dist - 0.05:
+				_seat_best_dist = dist_to_seat
+				_seat_stuck_timer = 0.0
+			else:
+				_seat_stuck_timer += delta
+				if _seat_stuck_timer >= 0.8:
+					print("[NPC Seat] Zabezpieczenie (utknięcie) -> %s (dist=%.2fm)" % [target_seat_point.name, dist_to_seat])
+					_begin_npc_sit(target_seat_point)
+					return
+		else:
+			_seat_stuck_timer = 0.0
+			_seat_best_dist = minf(_seat_best_dist, dist_to_seat)
+		_is_follow_moving = true
+		var dir_norm := to_seat_xz / dist_to_seat
+		# Blisko krzesła idź wprost do celu, żeby omijanie stołu nie kręciło NPC w kółko.
+		var move_dir_seat := dir_norm if dist_to_seat < 1.2 else _compute_avoidance_direction(my_pos, dir_norm, dist_to_seat, delta)
+		wish_vel = move_dir_seat * follow_walk_speed
+	elif is_following and not is_walking_to_seat and not talking_to_npc and not player_unavailable:
 		var p_pos := _player_ref.global_position
 		var to_player_xz := Vector3(p_pos.x - my_pos.x, 0.0, p_pos.z - my_pos.z)
 		var dist_to_player := to_player_xz.length()
@@ -746,7 +995,7 @@ func _physics_process(delta: float) -> void:
 			rotation.y = lerp_angle(rotation.y, desired_yaw, clampf(follow_turn_speed * delta, 0.0, 1.0))
 			_is_turning_to_target = false
 			_turn_cooldown_timer = 0.4
-	elif is_following and not talking_to_npc and not player_unavailable:
+	elif is_following and not is_walking_to_seat and not talking_to_npc and not player_unavailable:
 		var to_p := Vector3(_player_ref.global_position.x - global_position.x, 0.0, _player_ref.global_position.z - global_position.z)
 		if to_p.length_squared() > 0.01:
 			var desired_idle_yaw := atan2(to_p.x, to_p.z)
@@ -778,7 +1027,7 @@ func _update_npc_walk_animation_and_feet(horiz_speed: float, talking_to_npc: boo
 
 
 func _play_npc_idle_if_appropriate() -> void:
-	if _anim_player == null:
+	if _anim_player == null or is_sitting or is_walking_to_seat:
 		return
 	var cur_anim := String(_anim_player.current_animation)
 	if cur_anim.begins_with("salute") and _anim_player.is_playing():

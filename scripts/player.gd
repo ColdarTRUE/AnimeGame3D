@@ -123,11 +123,13 @@ var _sit_head_blend: float = 0.0
 var _sit_head_start_pos: Vector3 = Vector3.ZERO
 var _saved_pos_before_sit: Vector3 = Vector3.ZERO
 var _current_seat: Node = null
+var _current_seat_point: Node3D = null
 var _sit_yaw_tween: Tween
 
 enum CameraMode { FPP, TPP, ORBIT }
 
 @onready var head: Node3D = $Head
+@onready var eye_target: Node3D = get_node_or_null("EyeTarget") as Node3D
 @onready var fpp_camera: Camera3D = $Head/Camera3D
 @onready var spring_arm: SpringArm3D = $Head/SpringArm3D
 @onready var tpp_camera: Camera3D = $Head/SpringArm3D/TPPCamera
@@ -926,6 +928,7 @@ func _reset_standing_state() -> void:
 func _respawn_player() -> void:
 	_kill_ragdoll_tween()
 	_kill_sit_yaw_tween()
+	_notify_npc_stand_up(0.0)
 	_hide_blood_puddle()
 	_set_desaturation(0.0)
 	is_sitting = false
@@ -934,6 +937,7 @@ func _respawn_player() -> void:
 	_track_sit_head_bone = false
 	_sit_head_blend = 0.0
 	_current_seat = null
+	_current_seat_point = null
 	collision_shape.disabled = false
 
 	if physical_bone_simulator:
@@ -1299,16 +1303,24 @@ func _unhandled_input(event: InputEvent) -> void:
 					head.rotation.y = clamp(head.rotation.y, -max_yaw, max_yaw)
 		else:
 			rotate_y(-event.relative.x * sens)
-		var effective_min_pitch_deg := min_pitch_deg
-		if is_sit_active:
-			var yaw_deg := absf(rad_to_deg(head.rotation.y))
-			var t := 0.0 if sit_max_yaw_deg <= 0.0 else clampf(yaw_deg / sit_max_yaw_deg, 0.0, 1.0)
-			effective_min_pitch_deg = lerpf(sit_min_pitch_center_deg, sit_min_pitch_side_deg, t)
+		var effective_min_pitch_deg := _get_sit_min_pitch_deg(head.rotation.y) if is_sit_active else min_pitch_deg
 		head.rotation.x = clamp(
 			head.rotation.x - event.relative.y * sens,
 			deg_to_rad(effective_min_pitch_deg),
 			deg_to_rad(max_pitch_deg)
 		)
+
+	if not is_dead and is_sitting:
+		var stand_pressed := InputMap.has_action(&"interact") and event.is_action_pressed(&"interact") and not event.is_echo()
+		if not stand_pressed and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E:
+			stand_pressed = true
+		if stand_pressed and not is_sit_transitioning and not _is_dialogue_open():
+			if _current_interactable != null and _current_interactable == _resolve_talk_area():
+				_current_interactable.call("interact", self)
+			else:
+				exit_seat()
+			get_viewport().set_input_as_handled()
+			return
 
 	if not is_dead and InputMap.has_action(&"interact") and event.is_action_pressed(&"interact") and not event.is_echo():
 		if _camera_mode == CameraMode.FPP and not _is_talk_area_blocking() and _current_interactable != null:
@@ -1367,13 +1379,24 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if is_sitting:
 		_update_sit_head_tracking(delta)
+		_update_eye_target()
+		_update_dialogue_look(delta)
 		_update_camera_fov(delta)
 		_update_debug_angle_label()
 		if not is_sit_transitioning and (Input.is_action_just_pressed("crouch") or Input.is_action_just_pressed("ui_cancel")):
 			if _current_seat != null:
 				_current_seat.call("interact", self)
+		var sitting_npc_target: Node = null
+		var dialogue_open := ui_locked or dialogue_locked or _is_dialogue_open()
+		if _camera_mode == CameraMode.FPP and not is_sit_transitioning and not dialogue_open and interact_ray and interact_ray.enabled:
+			interact_ray.force_raycast_update()
+			if interact_ray.is_colliding():
+				var hit_it := _find_interactable(interact_ray.get_collider())
+				if hit_it != null and hit_it == _resolve_talk_area():
+					sitting_npc_target = hit_it
+		_current_interactable = sitting_npc_target
 		if interact_prompt_label:
-			var show_stand := (not is_sit_transitioning and _camera_mode == CameraMode.FPP and _current_seat != null and not ui_locked and not dialogue_locked and not _is_dialogue_open())
+			var show_stand := (not is_sit_transitioning and _camera_mode == CameraMode.FPP and _current_seat != null and sitting_npc_target == null and not dialogue_open)
 			if show_stand:
 				var raw_stand: Variant = _current_seat.get("stand_prompt_text")
 				var stand_txt := "Wstań" if (raw_stand == null or str(raw_stand) == "") else str(raw_stand)
@@ -1410,6 +1433,16 @@ func _process(delta: float) -> void:
 	_update_interaction_detection()
 	_update_anim_test_label()
 	_update_debug_angle_label()
+	_update_eye_target()
+
+
+func _update_eye_target() -> void:
+	if eye_target == null:
+		return
+	if is_sitting and fpp_camera != null:
+		eye_target.global_position = fpp_camera.global_position
+	elif head != null:
+		eye_target.position = Vector3(0.0, head.position.y + _fpp_camera_base_pos.y, 0.0)
 
 
 func _update_camera_fov(delta: float) -> void:
@@ -1438,6 +1471,39 @@ func _update_debug_angle_label() -> void:
 	]
 
 
+func _get_sit_min_pitch_deg(head_yaw_rad: float) -> float:
+	var yaw_deg := absf(rad_to_deg(head_yaw_rad))
+	var t := 0.0 if sit_max_yaw_deg <= 0.0 else clampf(yaw_deg / sit_max_yaw_deg, 0.0, 1.0)
+	return lerpf(sit_min_pitch_center_deg, sit_min_pitch_side_deg, t)
+
+
+func _update_dialogue_look(delta: float) -> void:
+	if not dialogue_locked or not _has_dialogue_target or head == null:
+		return
+	var cam_origin := head.global_position + Vector3(0.0, 0.04, 0.0)
+	var to_npc := _dialogue_look_target - cam_origin
+	if to_npc.length_squared() <= 0.0001:
+		return
+	var w := clampf(dialogue_camera_turn_speed * delta, 0.0, 1.0)
+	var desired_world_yaw := atan2(-to_npc.x, -to_npc.z)
+	var horiz_dist := Vector2(to_npc.x, to_npc.z).length()
+	var raw_pitch := atan2(to_npc.y, horiz_dist)
+	if is_sitting:
+		# Podczas siedzenia obracamy wyłącznie głowę, z zachowaniem limitów yaw/pitch.
+		var max_yaw := deg_to_rad(sit_max_yaw_deg)
+		var target_head_yaw := clampf(wrapf(desired_world_yaw - rotation.y, -PI, PI), -max_yaw, max_yaw)
+		head.rotation.y = lerp_angle(head.rotation.y, target_head_yaw, w)
+		var eff_min_pitch := deg_to_rad(_get_sit_min_pitch_deg(head.rotation.y))
+		var desired_pitch := clampf(raw_pitch, eff_min_pitch, deg_to_rad(max_pitch_deg))
+		head.rotation.x = lerp_angle(head.rotation.x, desired_pitch, w)
+	else:
+		rotation.y = lerp_angle(rotation.y, desired_world_yaw, w)
+		var desired_pitch := clampf(raw_pitch, deg_to_rad(min_pitch_deg), deg_to_rad(max_pitch_deg))
+		head.rotation.x = lerp_angle(head.rotation.x, desired_pitch, w)
+		if _camera_mode == CameraMode.ORBIT:
+			head.rotation.y = lerp_angle(head.rotation.y, 0.0, w)
+
+
 func _physics_process(delta: float) -> void:
 	if is_sitting or is_sit_transitioning:
 		velocity = Vector3.ZERO
@@ -1460,17 +1526,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = 0.0
 		move_and_slide()
 		_update_foot_raycasts()
-		if dialogue_locked and _has_dialogue_target and head:
-			var cam_origin := head.global_position + Vector3(0.0, 0.04, 0.0)
-			var to_npc := _dialogue_look_target - cam_origin
-			if to_npc.length_squared() > 0.0001:
-				var desired_yaw := atan2(-to_npc.x, -to_npc.z)
-				rotation.y = lerp_angle(rotation.y, desired_yaw, clampf(dialogue_camera_turn_speed * delta, 0.0, 1.0))
-				var horiz_dist := Vector2(to_npc.x, to_npc.z).length()
-				var desired_pitch := clampf(atan2(to_npc.y, horiz_dist), deg_to_rad(min_pitch_deg), deg_to_rad(max_pitch_deg))
-				head.rotation.x = lerp_angle(head.rotation.x, desired_pitch, clampf(dialogue_camera_turn_speed * delta, 0.0, 1.0))
-				if _camera_mode == CameraMode.ORBIT:
-					head.rotation.y = lerp_angle(head.rotation.y, 0.0, clampf(dialogue_camera_turn_speed * delta, 0.0, 1.0))
+		_update_dialogue_look(delta)
 		if anim_player:
 			if _idle_anim != &"" and anim_player.current_animation != _idle_anim:
 				anim_player.play(_idle_anim, 0.2)
@@ -1675,9 +1731,7 @@ func _is_talk_area_blocking() -> bool:
 	var ta := _resolve_talk_area()
 	if ta == null:
 		return false
-	if bool(ta.get("is_talking")):
-		return true
-	return bool(ta.get("player_in_range"))
+	return bool(ta.get("is_talking"))
 
 
 func _update_interaction_detection() -> void:
@@ -1697,8 +1751,9 @@ func _update_interaction_detection() -> void:
 		crosshair_dot.visible = not _is_waking_intro and not dialogue_open and not is_dead
 		crosshair_dot.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
+	var is_npc_talk := (detected != null and detected == _resolve_talk_area())
 	if interact_prompt_label:
-		if detected != null:
+		if detected != null and not is_npc_talk:
 			var raw_prompt: Variant = detected.get("prompt_text")
 			var p_text := "" if raw_prompt == null else str(raw_prompt)
 			if p_text == "":
@@ -1727,6 +1782,10 @@ func _find_interactable(hit_obj: Object) -> Node:
 			break
 		if cur.has_method("interact"):
 			return cur
+		if hit_node.is_in_group(&"npc"):
+			var npc_talk := cur.get_node_or_null("TalkArea")
+			if npc_talk != null and npc_talk.has_method("interact"):
+				return npc_talk
 		cur = cur.get_parent()
 		steps += 1
 	return null
@@ -2205,6 +2264,46 @@ func _kill_sit_yaw_tween() -> void:
 	_sit_yaw_tween = null
 
 
+func get_free_table_seat(from_pos: Vector3) -> Node3D:
+	if not is_sitting:
+		return null
+	var chosen_seat: Node3D = null
+	var best_dist := INF
+	var exclude_pos := global_position
+	for node in get_tree().get_nodes_in_group(&"table_seats"):
+		var seat_pt := node as Node3D
+		if seat_pt == null or seat_pt == _current_seat_point:
+			continue
+		if Vector2(seat_pt.global_position.x - exclude_pos.x, seat_pt.global_position.z - exclude_pos.z).length() < 0.15:
+			continue
+		var d := Vector2(seat_pt.global_position.x - from_pos.x, seat_pt.global_position.z - from_pos.z).length()
+		if d < best_dist:
+			best_dist = d
+			chosen_seat = seat_pt
+	return chosen_seat
+
+
+func _notify_npc_go_to_seat() -> void:
+	var scene_root := get_tree().current_scene if get_tree() else null
+	if scene_root == null:
+		return
+	var npc := scene_root.find_child("Magician", true, false) as Node3D
+	if npc == null or not npc.has_method("go_to_seat"):
+		return
+	var chosen_seat := get_free_table_seat(npc.global_position)
+	if chosen_seat != null:
+		npc.call("go_to_seat", chosen_seat)
+
+
+func _notify_npc_stand_up(delay_sec: float = -1.0) -> void:
+	var scene_root := get_tree().current_scene if get_tree() else null
+	if scene_root == null:
+		return
+	var npc := scene_root.find_child("Magician", true, false)
+	if npc != null and npc.has_method("request_stand_up"):
+		npc.call("request_stand_up", delay_sec)
+
+
 func enter_seat(seat: Node, seat_xform: Transform3D) -> void:
 	if is_sitting or is_sit_transitioning:
 		return
@@ -2213,6 +2312,7 @@ func enter_seat(seat: Node, seat_xform: Transform3D) -> void:
 	is_sit_transitioning = true
 	_is_sit_exiting = false
 	is_crouching = false
+	_current_interactable = null
 	_current_seat = seat
 	_saved_pos_before_sit = global_position
 	_sit_head_start_pos = head.position if head else _head_base_pos
@@ -2222,6 +2322,10 @@ func enter_seat(seat: Node, seat_xform: Transform3D) -> void:
 	collision_shape.disabled = true
 	global_position = seat_xform.origin
 	rotation.y = seat_xform.basis.get_euler().y
+	_current_seat_point = null
+	if seat != null and seat.get("seat_point_path") is NodePath:
+		_current_seat_point = seat.get_node_or_null(seat.get("seat_point_path")) as Node3D
+	_notify_npc_go_to_seat()
 
 	if anim_player.has_animation("sit/sitting_enter"):
 		anim_player.play("sit/sitting_enter", 0.15)
@@ -2241,6 +2345,7 @@ func exit_seat() -> void:
 	_is_sit_exiting = true
 
 	var has_exit := anim_player.has_animation("sit/sitting_exit")
+	_notify_npc_stand_up()
 	if head:
 		_kill_sit_yaw_tween()
 		head.rotation.y = wrapf(head.rotation.y, -PI, PI)
@@ -2259,6 +2364,7 @@ func exit_seat() -> void:
 	is_sit_transitioning = false
 	_is_sit_exiting = false
 	_current_seat = null
+	_current_seat_point = null
 	if head:
 		head.rotation.y = 0.0
 	collision_shape.disabled = false

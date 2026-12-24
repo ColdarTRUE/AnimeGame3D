@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const STATUS_DURATION: float = 2.5
 const NOT_READY_MSG: String = "System zapisu nie jest jeszcze gotowy"
+const SETTINGS_PATH: String = "user://settings.cfg"
 
 @export_node_path("Node") var player_path: NodePath
 @export_node_path("CanvasLayer") var wardrobe_hud_path: NodePath
@@ -58,6 +59,7 @@ func _ready() -> void:
 	is_paused = false
 	_resolve_scene_refs()
 	_setup_ui_click_audio()
+	load_settings()
 
 	resume_btn.pressed.connect(_on_resume_pressed)
 	save_btn.pressed.connect(_on_placeholder_save_load_pressed)
@@ -246,10 +248,41 @@ func _sync_bus_slider(bus_name: StringName, slider: HSlider, value_label: Label)
 	_update_percent_label(value_label, linear_val)
 
 
-func _on_bus_slider_changed(linear_val: float, bus_name: StringName, value_label: Label) -> void:
-	_update_percent_label(value_label, linear_val)
-	if _syncing_ui:
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) != OK:
 		return
+	_resolve_scene_refs()
+	_apply_bus_volume(&"Master", clampf(float(cfg.get_value("audio", "master", 1.0)), 0.0, 1.0))
+	_apply_bus_volume(&"Music", clampf(float(cfg.get_value("audio", "music", 1.0)), 0.0, 1.0))
+	_apply_bus_volume(&"SFX", clampf(float(cfg.get_value("audio", "sfx", 1.0)), 0.0, 1.0))
+	if _player and is_instance_valid(_player):
+		var sens := float(cfg.get_value("gameplay", "mouse_sensitivity", _player.get("mouse_sensitivity")))
+		_player.set("mouse_sensitivity", clampf(sens, sensitivity_slider.min_value, sensitivity_slider.max_value))
+	var show_debug := bool(cfg.get_value("debug", "show_debug_info", true))
+	var show_angle := bool(cfg.get_value("debug", "show_camera_angle", false))
+	if _anim_test_hud and is_instance_valid(_anim_test_hud):
+		_anim_test_hud.visible = show_debug
+	if _time_of_day_row and is_instance_valid(_time_of_day_row):
+		_time_of_day_row.visible = show_debug
+	if _debug_angle_hud and is_instance_valid(_debug_angle_hud):
+		_debug_angle_hud.visible = show_angle
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("audio", "master", master_slider.value)
+	cfg.set_value("audio", "music", music_slider.value)
+	cfg.set_value("audio", "sfx", sfx_slider.value)
+	cfg.set_value("gameplay", "mouse_sensitivity", sensitivity_slider.value)
+	cfg.set_value("debug", "show_debug_info", show_debug_info_checkbox.button_pressed)
+	cfg.set_value("debug", "show_camera_angle", show_camera_angle_checkbox.button_pressed)
+	var err := cfg.save(SETTINGS_PATH)
+	if err != OK:
+		push_warning("Nie udało się zapisać ustawień (%s): %d" % [SETTINGS_PATH, err])
+
+
+func _apply_bus_volume(bus_name: StringName, linear_val: float) -> void:
 	var bus_idx := AudioServer.get_bus_index(bus_name)
 	if bus_idx == -1:
 		return
@@ -259,6 +292,14 @@ func _on_bus_slider_changed(linear_val: float, bus_name: StringName, value_label
 		AudioServer.set_bus_volume_db(bus_idx, linear_to_db(linear_val))
 
 
+func _on_bus_slider_changed(linear_val: float, bus_name: StringName, value_label: Label) -> void:
+	_update_percent_label(value_label, linear_val)
+	if _syncing_ui:
+		return
+	_apply_bus_volume(bus_name, linear_val)
+	save_settings()
+
+
 func _on_sensitivity_changed(val: float) -> void:
 	_update_sensitivity_label(val)
 	if _syncing_ui:
@@ -266,6 +307,7 @@ func _on_sensitivity_changed(val: float) -> void:
 	_resolve_scene_refs()
 	if _player and is_instance_valid(_player):
 		_player.set("mouse_sensitivity", val)
+	save_settings()
 
 
 func _on_show_debug_info_toggled(enabled: bool) -> void:
@@ -277,6 +319,7 @@ func _on_show_debug_info_toggled(enabled: bool) -> void:
 		_anim_test_hud.visible = enabled
 	if _time_of_day_row and is_instance_valid(_time_of_day_row):
 		_time_of_day_row.visible = enabled
+	save_settings()
 
 
 func _on_show_camera_angle_toggled(enabled: bool) -> void:
@@ -286,6 +329,7 @@ func _on_show_camera_angle_toggled(enabled: bool) -> void:
 	_resolve_scene_refs()
 	if _debug_angle_hud and is_instance_valid(_debug_angle_hud):
 		_debug_angle_hud.visible = enabled
+	save_settings()
 
 
 func _update_percent_label(lbl: Label, linear_val: float) -> void:

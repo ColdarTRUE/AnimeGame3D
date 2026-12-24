@@ -7,6 +7,9 @@ extends LookAtModifier3D
 @export var min_look_distance: float = 0.8
 @export_range(0.0, 180.0, 1.0) var max_horizontal_angle_deg: float = 55.0
 @export_range(0.0, 90.0, 1.0) var max_vertical_angle_deg: float = 25.0
+@export_range(0.0, 1.0, 0.05) var sit_influence: float = 0.9
+@export_range(0.0, 180.0, 1.0) var sit_max_horizontal_angle_deg: float = 75.0
+@export_range(0.0, 90.0, 1.0) var sit_max_vertical_angle_deg: float = 18.0
 @export var blend_speed: float = 4.0
 ## Po jakim czasie (w sekundach) patrzenia w skrajnym kącie bocznym Magician wraca głową do pozycji neutralnej.
 @export var side_glance_timeout: float = 2.0
@@ -60,10 +63,24 @@ func _process(delta: float) -> void:
 		_clamped_target.global_position = clamped_pos
 
 	var angles := _compute_target_angles(clamped_pos)
-	var in_view := _is_angles_in_view(angles)
-	_update_side_glance_timeout(delta, angles.x, in_view)
+	var skel := get_skeleton()
+	var npc := skel.get_parent() if skel else null
+	var npc_sitting := npc != null and bool(npc.get("is_sitting"))
+	var npc_sit_transitioning := npc != null and bool(npc.get("_is_sit_transitioning"))
+	var talk_area := npc.get_node_or_null("TalkArea") if npc else null
+	var npc_talking := talk_area != null and bool(talk_area.get("is_talking"))
+	var yaw_lim := sit_max_horizontal_angle_deg if npc_sitting else max_horizontal_angle_deg
+	var pitch_lim := sit_max_vertical_angle_deg if npc_sitting else max_vertical_angle_deg
+	# Na kanapie gracz siedzi dokładnie z boku (~90°); nie zeruj influence, bo kość i tak ogranicza primary_limit_angle.
+	var view_yaw_lim := (yaw_lim + 25.0) if npc_sitting else yaw_lim
+	var in_view := _is_angles_in_view(angles, view_yaw_lim, pitch_lim)
+	if npc_talking:
+		_reset_side_glance_state()
+	else:
+		_update_side_glance_timeout(delta, angles.x, in_view, yaw_lim)
 
-	var desired_influence := 1.0 if (in_view and not _side_glance_timed_out) else 0.0
+	var target_inf := sit_influence if npc_sitting else 1.0
+	var desired_influence := target_inf if (not npc_sit_transitioning and in_view and not _side_glance_timed_out) else 0.0
 	influence = lerpf(influence, desired_influence, t)
 	if absf(influence - desired_influence) < 0.001:
 		influence = desired_influence
@@ -78,8 +95,9 @@ func _reset_side_glance_state() -> void:
 	_side_glance_timed_out = false
 
 
-func _update_side_glance_timeout(delta: float, yaw_deg: float, in_view: bool) -> void:
-	if yaw_deg > max_horizontal_angle_deg + 15.0:
+func _update_side_glance_timeout(delta: float, yaw_deg: float, in_view: bool, yaw_limit: float = -1.0) -> void:
+	var eff_yaw_limit := max_horizontal_angle_deg if yaw_limit < 0.0 else yaw_limit
+	if yaw_deg > eff_yaw_limit + 15.0:
 		_reset_side_glance_state()
 		return
 	if _side_glance_timed_out:
@@ -156,8 +174,10 @@ func _compute_target_angles(target_world_pos: Vector3) -> Vector3:
 	return Vector3(yaw_deg, pitch_deg, dist)
 
 
-func _is_angles_in_view(angles: Vector3) -> bool:
+func _is_angles_in_view(angles: Vector3, yaw_limit: float = -1.0, pitch_limit: float = -1.0) -> bool:
 	var dist := angles.z
 	if (max_distance > 0.0 and dist > max_distance) or dist < 0.001:
 		return false
-	return angles.x <= max_horizontal_angle_deg and angles.y <= max_vertical_angle_deg
+	var eff_yaw := max_horizontal_angle_deg if yaw_limit < 0.0 else yaw_limit
+	var eff_pitch := max_vertical_angle_deg if pitch_limit < 0.0 else pitch_limit
+	return angles.x <= eff_yaw and angles.y <= eff_pitch

@@ -16,6 +16,8 @@ extends SkeletonModifier3D
 @export_range(0.0, 180.0, 1.0) var max_head_yaw_deg: float = 55.0
 @export_range(0.0, 90.0, 1.0) var max_head_pitch_deg: float = 25.0
 @export_range(1.0, 25.0, 0.5) var eye_smooth_speed: float = 10.0
+@export_range(0.0, 1.0, 0.05) var sit_influence: float = 0.0
+@export var sit_blend_speed: float = 5.0
 
 var _head_idx: int = -1
 var _left_eye_idx: int = -1
@@ -50,6 +52,18 @@ func _cache_bones(skeleton: Skeleton3D) -> void:
 	_right_eye_idx = skeleton.find_bone(right_eye_bone)
 
 
+func _process(delta: float) -> void:
+	var skeleton := get_skeleton()
+	var npc := skeleton.get_parent() if skeleton else null
+	var npc_sitting := npc != null and bool(npc.get("is_sitting"))
+	var npc_sit_transitioning := npc != null and bool(npc.get("_is_sit_transitioning"))
+	var target_inf := 0.0 if npc_sit_transitioning else (sit_influence if npc_sitting else 1.0)
+	var t := clampf(1.0 - exp(-sit_blend_speed * maxf(delta, 0.0001)), 0.0, 1.0)
+	influence = lerpf(influence, target_inf, t)
+	if absf(influence - target_inf) < 0.001:
+		influence = target_inf
+
+
 func _process_modification_with_delta(delta: float) -> void:
 	var skeleton := get_skeleton()
 	if skeleton == null:
@@ -72,7 +86,10 @@ func _process_modification_with_delta(delta: float) -> void:
 		and bool(head_look_modifier.call("is_side_glance_timed_out"))
 	)
 
-	if not head_timed_out and look_target != null and is_instance_valid(look_target):
+	var npc := skeleton.get_parent()
+	var npc_sitting := npc != null and bool(npc.get("is_sitting"))
+	var npc_sit_transitioning := npc != null and bool(npc.get("_is_sit_transitioning"))
+	if not npc_sit_transitioning and not head_timed_out and look_target != null and is_instance_valid(look_target):
 		var mid_eye_origin := Vector3.ZERO
 		var eye_count := 0
 		if _left_eye_idx >= 0:
@@ -86,7 +103,9 @@ func _process_modification_with_delta(delta: float) -> void:
 
 		var mid_eye_world := skeleton.to_global(head_gp * mid_eye_origin)
 		var effective_target_pos := _compute_clamped_target_pos(skeleton, mid_eye_world)
-		if _is_target_in_view(skeleton, mid_eye_world, effective_target_pos):
+		var yaw_cone := 35.0 if npc_sitting else max_head_yaw_deg
+		var pitch_cone := 18.0 if npc_sitting else max_head_pitch_deg
+		if _is_target_in_view(skeleton, mid_eye_world, effective_target_pos, yaw_cone, pitch_cone):
 			var head_world_basis := (skeleton.global_transform.basis * head_gp.basis).orthonormalized()
 			var local_dir := (head_world_basis.inverse() * (effective_target_pos - mid_eye_world)).normalized()
 			if local_dir.z > 0.01:
@@ -138,7 +157,7 @@ func _compute_clamped_target_pos(skeleton: Skeleton3D, eye_world_pos: Vector3) -
 	)
 
 
-func _is_target_in_view(skeleton: Skeleton3D, eye_world_pos: Vector3, target_pos: Vector3) -> bool:
+func _is_target_in_view(skeleton: Skeleton3D, eye_world_pos: Vector3, target_pos: Vector3, yaw_limit: float = -1.0, pitch_limit: float = -1.0) -> bool:
 	var to_target := target_pos - eye_world_pos
 	var dist := to_target.length()
 	if (max_distance > 0.0 and dist > max_distance) or dist < 0.001:
@@ -153,4 +172,6 @@ func _is_target_in_view(skeleton: Skeleton3D, eye_world_pos: Vector3, target_pos
 	var yaw_deg := rad_to_deg(atan2(absf(right_dot), forward_dot))
 	var horiz_len := Vector2(right_dot, forward_dot).length()
 	var pitch_deg := rad_to_deg(atan2(absf(up_dot), horiz_len))
-	return yaw_deg <= max_head_yaw_deg and pitch_deg <= max_head_pitch_deg
+	var eff_yaw := max_head_yaw_deg if yaw_limit < 0.0 else yaw_limit
+	var eff_pitch := max_head_pitch_deg if pitch_limit < 0.0 else pitch_limit
+	return yaw_deg <= eff_yaw and pitch_deg <= eff_pitch
