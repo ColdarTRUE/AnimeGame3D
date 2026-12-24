@@ -259,6 +259,9 @@ next_pass = ExtResource("2_env_outline")
 albedo_color = Color(0.68, 0.64, 0.6, 1)
 roughness = 0.94
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_sofa_seat"]
+size = Vector3(0.85, 0.85, 0.9)
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tv_body"]
 next_pass = ExtResource("2_env_outline")
 albedo_color = Color(0.11, 0.11, 0.13, 1)
@@ -685,9 +688,6 @@ _surfaces = [{
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_dynfe"]
 size = Vector3(0.5, 1.8, 0.5)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_sofa_seat"]
-size = Vector3(0.85, 0.85, 0.9)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shower_glass"]
 transparency = 1
@@ -2369,6 +2369,7 @@ dish_node_name = "SM_Dish_Av1"
 raw_food_y_offset = 0.024
 target_scale = 0.28
 prop_material = ExtResource("14_food_mat")
+prompt_text = ""
 
 [node name="Food_FridgeTop_Dessert" type="MeshInstance3D" parent="LShapeRoom/Furniture/Fridge" unique_id=1899300102]
 transform = Transform3D(0.939693, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.939693, 0.02, 1.428, 0.15)
@@ -2379,6 +2380,7 @@ food_node_name = "SM_Food_Sweets_02"
 raw_food_y_offset = 0.022
 target_scale = 0.27
 prop_material = ExtResource("14_food_mat")
+prompt_text = ""
 
 [node name="Food_FridgeMid_Chicken" type="MeshInstance3D" parent="LShapeRoom/Furniture/Fridge" unique_id=1899300103]
 transform = Transform3D(0.990268, 0, 0.139173, 0, 1, 0, -0.139173, 0, 0.990268, 0.01, 1.068, -0.14)
@@ -2388,6 +2390,7 @@ source_fbx = ExtResource("13_food_fbx")
 raw_food_y_offset = 0.016
 target_scale = 0.3
 prop_material = ExtResource("14_food_mat")
+prompt_text = ""
 
 [node name="Food_FridgeMid_Salad" type="MeshInstance3D" parent="LShapeRoom/Furniture/Fridge" unique_id=1899300104]
 transform = Transform3D(0.978148, 0, -0.207912, 0, 1, 0, 0.207912, 0, 0.978148, 0.02, 1.068, 0.16)
@@ -2399,6 +2402,7 @@ dish_node_name = "SM_Dish_Av2"
 raw_food_y_offset = 0.022
 target_scale = 0.28
 prop_material = ExtResource("14_food_mat")
+prompt_text = ""
 
 [node name="Food_FridgeLow_Soup" type="MeshInstance3D" parent="LShapeRoom/Furniture/Fridge" unique_id=1899300105]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02, 0.725, 0.02)
@@ -2410,6 +2414,7 @@ dish_node_name = "SM_Dish_Bv1"
 raw_food_y_offset = 0.026
 target_scale = 0.29
 prop_material = ExtResource("14_food_mat")
+prompt_text = ""
 
 [node name="Food_Freezer_Meat" type="MeshInstance3D" parent="LShapeRoom/Furniture/Fridge" unique_id=1899300106]
 transform = Transform3D(0.906308, 0, 0.422618, 0, 1, 0, -0.422618, 0, 0.906308, 0.01, 0.378, -0.14)
@@ -2420,6 +2425,7 @@ food_node_name = "SM_Food_Meat_01"
 raw_food_y_offset = 0.022
 target_scale = 0.28
 prop_material = ExtResource("14_food_mat")
+prompt_text = ""
 
 [node name="Food_Freezer_Fish" type="MeshInstance3D" parent="LShapeRoom/Furniture/Fridge" unique_id=1899300107]
 transform = Transform3D(0.951057, 0, -0.309017, 0, 1, 0, 0.309017, 0, 0.951057, 0.01, 0.378, 0.15)
@@ -2431,6 +2437,7 @@ dish_node_name = "SM_Dish_Av1"
 raw_food_y_offset = 0.02
 target_scale = 0.28
 prop_material = ExtResource("14_food_mat")
+prompt_text = ""
 
 [node name="SinkCabinetRun" type="Node3D" parent="LShapeRoom/Furniture" unique_id=1898500130]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.09, 0, -9.72)
@@ -2583,9 +2590,9 @@ size = Vector3(0.62, 0.04, 0.69)
 material = SubResource("StandardMaterial3D_countertop")
 
 [node name="CounterTop_SinkBack" type="CSGBox3D" parent="LShapeRoom/Furniture/SinkCabinetRun" unique_id=1898500146]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.22, 0.86, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.23012543, 0.86, 0)
 use_collision = true
-size = Vector3(0.16, 0.04, 0.64)
+size = Vector3(0.13975097, 0.04, 0.64)
 material = SubResource("StandardMaterial3D_countertop")
 
 [node name="CounterTop_SinkFront" type="CSGBox3D" parent="LShapeRoom/Furniture/SinkCabinetRun" unique_id=1898500147]
@@ -2666,6 +2673,7 @@ food_node_name = "SM_Food_General_05"
 raw_food_y_offset = 0.032
 target_scale = 0.33
 prop_material = ExtResource("14_food_mat")
+prompt_text = ""
 
 [node name="StoveOven" type="Node3D" parent="LShapeRoom/Furniture" unique_id=1898500170]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.08, 0, -8.35)
@@ -2860,6 +2868,7 @@ dish_node_name = "SM_Dish_Bv2"
 raw_food_y_offset = 0.045
 target_scale = 0.33
 prop_material = ExtResource("14_food_mat")
+prompt_text = ""
 
 [node name="Food_Counter_Steak" type="MeshInstance3D" parent="LShapeRoom/Furniture/SouthCabinet" unique_id=1899300110]
 transform = Transform3D(0.951057, 0, 0.309017, 0, 1, 0, -0.309017, 0, 0.951057, 0.04, 0.88, 0.22)
@@ -2871,6 +2880,7 @@ dish_node_name = "SM_Dish_Av1"
 raw_food_y_offset = 0.024
 target_scale = 0.33
 prop_material = ExtResource("14_food_mat")
+prompt_text = ""
 
 [node name="UpperCabinets" type="Node3D" parent="LShapeRoom/Furniture" unique_id=1898500210]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.22, 1.82, -8.75)
@@ -3099,6 +3109,7 @@ source_fbx = ExtResource("13_food_fbx")
 food_node_name = "SM_Food_Meat_03"
 raw_food_y_offset = 0.016
 prop_material = ExtResource("14_food_mat")
+prompt_text = ""
 
 [node name="Food_Table_SouthSeat" type="MeshInstance3D" parent="LShapeRoom/Furniture/DiningTable" unique_id=1899300112]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.04, 0.76, 0.23)
@@ -3109,6 +3120,7 @@ food_node_name = "SM_Food_Fish_02"
 dish_node_name = "SM_Dish_Av1"
 raw_food_y_offset = 0.022
 prop_material = ExtResource("14_food_mat")
+prompt_text = ""
 
 [node name="Food_Table_EastSeat" type="MeshInstance3D" parent="LShapeRoom/Furniture/DiningTable" unique_id=1899300113]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.38, 0.76, 0)
@@ -3120,6 +3132,7 @@ dish_node_name = "SM_Dish_B"
 raw_food_y_offset = 0.065
 target_scale = 0.33
 prop_material = ExtResource("14_food_mat")
+prompt_text = ""
 
 [node name="Food_Table_CenterPlatter" type="MeshInstance3D" parent="LShapeRoom/Furniture/DiningTable" unique_id=1899300114]
 transform = Transform3D(0.906308, 0, -0.422618, 0, 1, 0, 0.422618, 0, 0.906308, -0.34, 0.76, 0.01)
@@ -3130,6 +3143,7 @@ food_node_name = "SM_Food_General_03"
 dish_node_name = "SM_Dish_Av2"
 target_scale = 0.36
 prop_material = ExtResource("14_food_mat")
+prompt_text = ""
 
 [node name="DiningChair_North" type="Node3D" parent="LShapeRoom/Furniture" unique_id=1898500260]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.35, 0, -11)

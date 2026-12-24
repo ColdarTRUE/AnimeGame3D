@@ -17,6 +17,7 @@ const SETTINGS_PATH: String = "user://settings.cfg"
 @onready var resume_btn: Button = $MainPanel/Margin/VBox/ResumeBtn
 @onready var save_btn: Button = $MainPanel/Margin/VBox/SaveBtn
 @onready var load_btn: Button = $MainPanel/Margin/VBox/LoadBtn
+@onready var new_game_btn: Button = $MainPanel/Margin/VBox/NewGameBtn
 @onready var settings_btn: Button = $MainPanel/Margin/VBox/SettingsBtn
 @onready var quit_btn: Button = $MainPanel/Margin/VBox/QuitBtn
 @onready var status_label: Label = $MainPanel/Margin/VBox/StatusLabel
@@ -62,8 +63,9 @@ func _ready() -> void:
 	load_settings()
 
 	resume_btn.pressed.connect(_on_resume_pressed)
-	save_btn.pressed.connect(_on_placeholder_save_load_pressed)
-	load_btn.pressed.connect(_on_placeholder_save_load_pressed)
+	save_btn.pressed.connect(_on_save_pressed)
+	load_btn.pressed.connect(_on_load_pressed)
+	new_game_btn.pressed.connect(_on_new_game_pressed)
 	settings_btn.pressed.connect(_on_settings_pressed)
 	quit_btn.pressed.connect(_on_quit_pressed)
 	back_btn.pressed.connect(_on_back_pressed)
@@ -125,6 +127,7 @@ func open_pause() -> void:
 		status_label.visible = false
 	_show_main_page()
 	_sync_controls_from_state()
+	_refresh_save_button_state()
 	_set_gameplay_hud_visible(false)
 	get_tree().paused = true
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
@@ -347,12 +350,48 @@ func _on_resume_pressed() -> void:
 	close_pause()
 
 
-func _on_placeholder_save_load_pressed() -> void:
-	_play_click()
+func _show_status(msg: String) -> void:
 	if status_label:
-		status_label.text = NOT_READY_MSG
+		status_label.text = msg
 		status_label.visible = true
 		_status_timer = STATUS_DURATION
+
+
+func _refresh_save_button_state() -> void:
+	if save_btn == null:
+		return
+	var allowed := SaveManager.can_save_game()
+	save_btn.disabled = not allowed
+	save_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	save_btn.tooltip_text = "" if allowed else "nie można zapisać stanu gry podczas interakcji"
+
+
+func _on_save_pressed() -> void:
+	_play_click()
+	if not SaveManager.can_save_game():
+		_refresh_save_button_state()
+		_show_status("Nie można zapisać stanu gry podczas interakcji")
+		return
+	_show_status("Gra zapisana!" if SaveManager.save_game() else "Błąd zapisu gry")
+
+
+func _on_load_pressed() -> void:
+	_play_click()
+	if not SaveManager.has_save():
+		_show_status("Brak zapisu do wczytania")
+		return
+	var ok := SaveManager.load_game()
+	_refresh_save_button_state()
+	_show_status("Gra wczytana!" if ok else "Błąd wczytywania zapisu")
+
+
+func _on_new_game_pressed() -> void:
+	_play_click()
+	SaveManager.reset_save()
+	is_paused = false
+	visible = false
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 
 func _on_settings_pressed() -> void:

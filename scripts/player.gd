@@ -329,7 +329,7 @@ func _ready() -> void:
 	_setup_interact_ray()
 	_setup_blood_puddle()
 	_update_anim_test_label()
-	if play_wake_intro:
+	if play_wake_intro and not (SaveManager and SaveManager.has_seen_cutscene("wake_intro")):
 		_start_wake_intro()
 
 
@@ -1255,6 +1255,8 @@ func _begin_wake_transition() -> void:
 func _switch_from_bed_to_gameplay() -> void:
 	_is_waking_intro = false
 	_wake_transition_started = false
+	if SaveManager:
+		SaveManager.mark_cutscene_seen("wake_intro")
 	if wake_stand_beside_bed:
 		global_position = wake_beside_bed_pos
 		rotation = Vector3(0.0, deg_to_rad(wake_beside_bed_yaw_deg), 0.0)
@@ -1315,7 +1317,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not stand_pressed and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E:
 			stand_pressed = true
 		if stand_pressed and not is_sit_transitioning and not _is_dialogue_open():
-			if _current_interactable != null and _current_interactable == _resolve_talk_area():
+			if _current_interactable != null and (_current_interactable == _resolve_talk_area() or _current_interactable is FoodPropMesh):
 				_current_interactable.call("interact", self)
 			else:
 				exit_seat()
@@ -1386,24 +1388,30 @@ func _process(delta: float) -> void:
 		if not is_sit_transitioning and (Input.is_action_just_pressed("crouch") or Input.is_action_just_pressed("ui_cancel")):
 			if _current_seat != null:
 				_current_seat.call("interact", self)
-		var sitting_npc_target: Node = null
+		var sitting_target: Node = null
 		var dialogue_open := ui_locked or dialogue_locked or _is_dialogue_open()
 		if _camera_mode == CameraMode.FPP and not is_sit_transitioning and not dialogue_open and interact_ray and interact_ray.enabled:
 			interact_ray.force_raycast_update()
 			if interact_ray.is_colliding():
 				var hit_it := _find_interactable(interact_ray.get_collider())
-				if hit_it != null and hit_it == _resolve_talk_area():
-					sitting_npc_target = hit_it
-		_current_interactable = sitting_npc_target
+				if hit_it != null and (hit_it == _resolve_talk_area() or hit_it is FoodPropMesh):
+					sitting_target = hit_it
+		_current_interactable = sitting_target
+		var is_npc_sit_target := (sitting_target != null and sitting_target == _resolve_talk_area())
 		if interact_prompt_label:
-			var show_stand := (not is_sit_transitioning and _camera_mode == CameraMode.FPP and _current_seat != null and sitting_npc_target == null and not dialogue_open)
-			if show_stand:
-				var raw_stand: Variant = _current_seat.get("stand_prompt_text")
-				var stand_txt := "Wstań" if (raw_stand == null or str(raw_stand) == "") else str(raw_stand)
-				var formatted := stand_txt if interact_prompt_box != null else ("[E] %s" % stand_txt)
+			var show_prompt := (not is_sit_transitioning and _camera_mode == CameraMode.FPP and _current_seat != null and not is_npc_sit_target and not dialogue_open)
+			if show_prompt:
+				var prompt_txt := "Wstań"
+				if sitting_target is FoodPropMesh:
+					var raw_fp: Variant = sitting_target.get("prompt_text")
+					prompt_txt = "Zjedz" if (raw_fp == null or str(raw_fp) == "") else str(raw_fp)
+				else:
+					var raw_stand: Variant = _current_seat.get("stand_prompt_text")
+					prompt_txt = "Wstań" if (raw_stand == null or str(raw_stand) == "") else str(raw_stand)
+				var formatted := prompt_txt if interact_prompt_box != null else ("[E] %s" % prompt_txt)
 				if interact_prompt_label.text != formatted:
 					interact_prompt_label.text = formatted
-			_set_interact_prompt_visible(show_stand)
+			_set_interact_prompt_visible(show_prompt)
 		return
 
 	if Input.is_action_just_pressed("crouch"):
@@ -2264,21 +2272,21 @@ func _kill_sit_yaw_tween() -> void:
 	_sit_yaw_tween = null
 
 
-func get_free_table_seat(from_pos: Vector3) -> Node3D:
+func get_free_table_seat(_from_pos: Vector3 = Vector3.ZERO) -> Node3D:
 	if not is_sitting:
 		return null
+	var ref_pos := _current_seat_point.global_position if (_current_seat_point != null and is_instance_valid(_current_seat_point)) else global_position
 	var chosen_seat: Node3D = null
 	var best_dist := INF
-	var exclude_pos := global_position
 	for node in get_tree().get_nodes_in_group(&"table_seats"):
 		var seat_pt := node as Node3D
 		if seat_pt == null or seat_pt == _current_seat_point:
 			continue
-		if Vector2(seat_pt.global_position.x - exclude_pos.x, seat_pt.global_position.z - exclude_pos.z).length() < 0.15:
+		var dist_from_player := Vector2(seat_pt.global_position.x - ref_pos.x, seat_pt.global_position.z - ref_pos.z).length()
+		if dist_from_player < 0.15 or dist_from_player > 2.5:
 			continue
-		var d := Vector2(seat_pt.global_position.x - from_pos.x, seat_pt.global_position.z - from_pos.z).length()
-		if d < best_dist:
-			best_dist = d
+		if dist_from_player < best_dist:
+			best_dist = dist_from_player
 			chosen_seat = seat_pt
 	return chosen_seat
 
@@ -2302,6 +2310,46 @@ func _notify_npc_stand_up(delay_sec: float = -1.0) -> void:
 	var npc := scene_root.find_child("Magician", true, false)
 	if npc != null and npc.has_method("request_stand_up"):
 		npc.call("request_stand_up", delay_sec)
+
+
+func apply_saved_state(pos: Vector3, body_yaw: float, head_pitch: float, head_yaw: float) -> void:
+	_kill_sit_yaw_tween()
+	is_sitting = false
+	is_sit_transitioning = false
+	_is_sit_exiting = false
+	_track_sit_head_bone = false
+	_sit_head_blend = 0.0
+	is_crouching = false
+	_current_seat = null
+	_current_seat_point = null
+	_current_interactable = null
+	velocity = Vector3.ZERO
+	_bob_offset = Vector3.ZERO
+	_target_bob_offset = Vector3.ZERO
+	_run_cam_z_offset = 0.0
+	_target_run_cam_z = 0.0
+
+	if collision_shape:
+		collision_shape.disabled = false
+	if standing_collision:
+		standing_collision.disabled = false
+
+	global_position = pos
+	rotation = Vector3(0.0, body_yaw, 0.0)
+	if head:
+		head.position = _head_base_pos
+		head.rotation = Vector3(head_pitch, head_yaw, 0.0)
+	if fpp_camera:
+		fpp_camera.position = _fpp_camera_base_pos
+		fpp_camera.rotation = Vector3.ZERO
+	_update_eye_target()
+
+	if anim_player:
+		anim_player.active = true
+		anim_player.speed_scale = 1.0
+		if _idle_anim != &"" and anim_player.has_animation(_idle_anim):
+			anim_player.play(_idle_anim, 0.0)
+			anim_player.advance(0.0)
 
 
 func enter_seat(seat: Node, seat_xform: Transform3D) -> void:

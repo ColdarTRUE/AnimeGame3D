@@ -41,7 +41,13 @@ static var _combined_mesh_cache: Dictionary = {}
 		prop_material = value
 		_request_rebuild()
 
+@export var prompt_text: String = "Zjedz"
+@export var item_id: String = ""
+
 var _rebuild_queued: bool = false
+var _is_eaten: bool = false
+var _interact_body: StaticBody3D
+var _interact_shape: CollisionShape3D
 
 
 func _init() -> void:
@@ -51,7 +57,62 @@ func _init() -> void:
 
 func _ready() -> void:
 	_rebuild_queued = false
-	_build_meal_mesh()
+	if Engine.is_editor_hint():
+		_build_meal_mesh(true)
+		return
+	add_to_group(&"food_props")
+	_build_meal_mesh(true)
+	_setup_interact_collider()
+	apply_eaten_state()
+
+
+func get_item_id() -> String:
+	return item_id.strip_edges() if not item_id.strip_edges().is_empty() else String(name)
+
+
+func interact(_caller: Node = null) -> void:
+	if _is_eaten:
+		return
+	_is_eaten = true
+	if SaveManager:
+		SaveManager.mark_item_collected(get_item_id())
+	apply_eaten_state()
+
+
+func apply_eaten_state() -> void:
+	var eaten := SaveManager != null and SaveManager.is_item_collected(get_item_id())
+	_is_eaten = eaten
+	if eaten:
+		var has_dish := not dish_node_name.strip_edges().is_empty()
+		if has_dish:
+			_build_meal_mesh(false)
+			visible = true
+		else:
+			visible = false
+	else:
+		_build_meal_mesh(true)
+		visible = true
+	if _interact_body != null:
+		_interact_body.collision_layer = 0 if eaten else 1
+	if _interact_shape != null:
+		_interact_shape.disabled = eaten
+
+
+func _setup_interact_collider() -> void:
+	if _interact_body != null:
+		return
+	_interact_body = StaticBody3D.new()
+	_interact_body.name = "InteractBody"
+	_interact_body.collision_layer = 1
+	_interact_body.collision_mask = 0
+	_interact_shape = CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	var bounds := mesh.get_aabb() if mesh != null else AABB(Vector3(-0.14, 0.0, -0.14), Vector3(0.28, 0.12, 0.28))
+	box.size = Vector3(maxf(bounds.size.x, 0.22), maxf(bounds.size.y, 0.12), maxf(bounds.size.z, 0.22))
+	_interact_shape.shape = box
+	_interact_shape.position = bounds.position + box.size * 0.5
+	_interact_body.add_child(_interact_shape)
+	add_child(_interact_body)
 
 
 func _request_rebuild() -> void:
@@ -65,18 +126,19 @@ func _request_rebuild() -> void:
 
 func _deferred_rebuild() -> void:
 	_rebuild_queued = false
-	_build_meal_mesh()
+	_build_meal_mesh(not _is_eaten)
 
 
-func _build_meal_mesh() -> void:
+func _build_meal_mesh(include_food: bool = true) -> void:
 	if source_fbx == null:
 		return
 	var safe_scale: float = target_scale if absf(target_scale) > 0.001 else 0.34
 	var fbx_path: String = source_fbx.resource_path
 	var cache_fbx_key: String = "%s|%s" % [_CACHE_VERSION, fbx_path]
 	var mat_key: String = prop_material.resource_path if prop_material != null else ""
+	var food_key: String = food_node_name.strip_edges() if include_food else ""
 	var combo_key: String = "%s|%s|%s|%.4f|%.4f|%s" % [
-		cache_fbx_key, dish_node_name.strip_edges(), food_node_name.strip_edges(),
+		cache_fbx_key, dish_node_name.strip_edges(), food_key,
 		raw_food_y_offset, safe_scale, mat_key
 	]
 	if _combined_mesh_cache.has(combo_key):
@@ -91,7 +153,7 @@ func _build_meal_mesh() -> void:
 		return
 
 	var out_mesh := ArrayMesh.new()
-	out_mesh.resource_name = "%s_%s" % [dish_node_name.strip_edges(), food_node_name.strip_edges()]
+	out_mesh.resource_name = "%s_%s" % [dish_node_name.strip_edges(), food_key]
 
 	var clean_dish: String = dish_node_name.strip_edges()
 	if not clean_dish.is_empty():
@@ -101,17 +163,16 @@ func _build_meal_mesh() -> void:
 		else:
 			_append_scaled_surfaces(out_mesh, dish_surfaces, 0.0, safe_scale)
 
-	var clean_food: String = food_node_name.strip_edges()
-	if not clean_food.is_empty():
-		var food_surfaces: Array = _find_surfaces_in_map(scene_map, clean_food)
+	if include_food and not food_key.is_empty():
+		var food_surfaces: Array = _find_surfaces_in_map(scene_map, food_key)
 		if food_surfaces.is_empty():
-			push_warning("FoodPropMesh [%s]: nie znaleziono węzła jedzenia '%s' w '%s'." % [name, clean_food, fbx_path])
+			push_warning("FoodPropMesh [%s]: nie znaleziono węzła jedzenia '%s' w '%s'." % [name, food_key, fbx_path])
 		else:
 			var y_off: float = raw_food_y_offset if not clean_dish.is_empty() else 0.0
 			_append_scaled_surfaces(out_mesh, food_surfaces, y_off, safe_scale)
 
 	if out_mesh.get_surface_count() <= 0:
-		push_warning("FoodPropMesh [%s]: wygenerowana siatka ma 0 powierzchni (dish='%s', food='%s')." % [name, clean_dish, clean_food])
+		push_warning("FoodPropMesh [%s]: wygenerowana siatka ma 0 powierzchni (dish='%s', food='%s')." % [name, clean_dish, food_key])
 		return
 
 	_combined_mesh_cache[combo_key] = out_mesh

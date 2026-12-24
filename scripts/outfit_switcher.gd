@@ -568,6 +568,9 @@ func _kill_seat_snap_tween() -> void:
 func go_to_seat(seat_point: Node3D, quiet: bool = false) -> void:
 	if not enable_npc_follow or seat_point == null or _collision_body == null:
 		return
+	_resolve_player_ref()
+	if _player_ref == null or not is_instance_valid(_player_ref) or not bool(_player_ref.get("is_sitting")):
+		return
 	if _talk_area != null and bool(_talk_area.get("is_talking")) and not bool(_talk_area.get("_is_object_dialogue")):
 		return
 	var my_pos := _collision_body.global_position
@@ -638,6 +641,16 @@ func request_stand_up(delay_sec: float = -1.0) -> void:
 
 
 func _begin_npc_sit(seat_point: Node3D) -> void:
+	_resolve_player_ref()
+	if _player_ref == null or not is_instance_valid(_player_ref) or not bool(_player_ref.get("is_sitting")):
+		is_walking_to_seat = false
+		target_seat_point = null
+		_seat_stuck_timer = 0.0
+		_seat_best_dist = INF
+		_is_follow_moving = false
+		_reset_avoidance_state()
+		is_following = _was_following_before_sit
+		return
 	is_walking_to_seat = false
 	is_sitting = true
 	_is_sit_transitioning = true
@@ -722,6 +735,39 @@ func _stand_up_from_seat() -> void:
 		_collision_body.collision_mask = 1
 	is_following = _was_following_before_sit
 	_play_npc_idle_if_appropriate()
+
+
+func apply_saved_state(pos: Vector3, yaw: float, follow: bool) -> void:
+	_kill_sit_stand_delay_tween()
+	_kill_seat_snap_tween()
+	is_sitting = false
+	_is_sit_transitioning = false
+	is_walking_to_seat = false
+	_stand_requested = false
+	target_seat_point = null
+	_seat_stuck_timer = 0.0
+	_seat_best_dist = INF
+	_sit_retry_timer = 0.0
+	_is_follow_moving = false
+	_walk_visual_active = false
+	_walk_anim_hold_timer = 0.0
+	_is_turning_to_target = false
+	_breadcrumbs.clear()
+	_reset_avoidance_state()
+	global_position = pos
+	rotation.y = yaw
+	if _collision_body != null:
+		_collision_body.global_position = pos
+		_collision_body.velocity = Vector3.ZERO
+		_collision_body.collision_mask = 1
+	is_following = follow
+	_was_following_before_sit = follow
+	if _anim_player != null and _npc_idle_anim != &"" and _anim_player.has_animation(_npc_idle_anim):
+		_anim_player.speed_scale = 1.0
+		_anim_player.play(_npc_idle_anim, 0.0)
+		_anim_player.advance(0.0)
+	if _skeleton != null:
+		_skeleton.force_update_all_bone_transforms()
 
 
 func _duplicate_and_make_in_place_loop(anim_name: StringName) -> StringName:
@@ -882,6 +928,16 @@ func _physics_process(delta: float) -> void:
 	else:
 		_sit_retry_timer = 0.0
 
+	if is_walking_to_seat:
+		if player_unavailable or not bool(_player_ref.get("is_sitting")) or target_seat_point == null or not is_instance_valid(target_seat_point):
+			is_walking_to_seat = false
+			target_seat_point = null
+			_seat_stuck_timer = 0.0
+			_seat_best_dist = INF
+			_sit_retry_timer = 0.0
+			_is_follow_moving = false
+			_reset_avoidance_state()
+			is_following = _was_following_before_sit
 	if is_walking_to_seat and target_seat_point != null and is_instance_valid(target_seat_point) and not talking_to_npc:
 		var seat_pos := target_seat_point.global_position
 		var to_seat_xz := Vector3(seat_pos.x - my_pos.x, 0.0, seat_pos.z - my_pos.z)
