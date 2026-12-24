@@ -16,7 +16,7 @@
 [ext_resource type="Material" uid="uid://c6foodmat2026" path="res://models/props/NewLuaStudios_FoodPack_FBX/food_pack_material.tres" id="14_food_mat"]
 [ext_resource type="Script" uid="uid://dtfe8kkupkoml" path="res://scripts/food_prop_mesh.gd" id="15_food_script"]
 [ext_resource type="Material" path="res://materials/floor_material.tres" id="16_floor_mat"]
-[ext_resource type="Material" path="res://materials/wall_material.tres" id="17_wall_mat"]
+[ext_resource type="Material" uid="uid://dtxrlxyxrb0g4" path="res://materials/wall_material.tres" id="17_wall_mat"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ceiling"]
 albedo_color = Color(0.24, 0.2, 0.18, 1)
@@ -934,7 +934,7 @@ size = Vector3(2.4, 0.02, 3)
 material = SubResource("StandardMaterial3D_rug")
 
 [node name="CoffeeTable" type="Node3D" parent="Furniture" unique_id=1953172577]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.78, 0, 0.82)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.78, 0, 3.1229436)
 
 [node name="Top" type="CSGBox3D" parent="Furniture/CoffeeTable" unique_id=925493147]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)
@@ -4174,3 +4174,38 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.61, 4.35, 1.25)
 cast_shadow = 0
 size = Vector3(0.04, 1.15, 1.05)
 material = SubResource("StandardMaterial3D_ext_window_dark")
+
+[node name="WanderPoints" type="Node3D" parent="." unique_id=1898700000]
+
+[node name="Wander_Window" type="Marker3D" parent="WanderPoints" unique_id=1898700001 groups=["npc_wander_points"]]
+transform = Transform3D(-0.408366, 0, 0.912818, 0, 1, 0, -0.912818, 0, -0.408366, 1.1, 0, 0.85)
+
+[node name="Wander_Center" type="Marker3D" parent="WanderPoints" unique_id=1898700002 groups=["npc_wander_points"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0, -1.4)
+
+[node name="Wander_Corridor" type="Marker3D" parent="WanderPoints" unique_id=1898700003 groups=["npc_wander_points"]]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.7, 0, -5.15)
+
+[node name="Wander_CorridorWest" type="Marker3D" parent="WanderPoints" unique_id=1898700004 groups=["npc_wander_points"]]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6.8, 0, -4.85)
+
+[node name="Wander_Salon" type="Marker3D" parent="WanderPoints" unique_id=1898700005 groups=["npc_wander_points"]]
+transform = Transform3D(0.303204, 0, -0.952926, 0, 1, 0, 0.952926, 0, 0.303204, -5.2, 0, 0.5)
+
+[node name="Wander_Lamp" type="Marker3D" parent="WanderPoints" unique_id=1898700006 groups=["npc_wander_points"]]
+transform = Transform3D(0.715376, 0, 0.69874, 0, 1, 0, -0.69874, 0, 0.715376, -7.3, 0, -1.65)
+
+[node name="Wander_Kitchen" type="Marker3D" parent="WanderPoints" unique_id=1898700007 groups=["npc_wander_points"]]
+transform = Transform3D(-0.0866296, 0, 0.996241, 0, 1, 0, -0.996241, 0, -0.0866296, -6.8, 0, -9.8)
+
+[node name="Wander_KitchenOven" type="Marker3D" parent="WanderPoints" unique_id=1898700008 groups=["npc_wander_points"]]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -8, 0, -8.35)
+
+[node name="Wander_BathroomMirror" type="Marker3D" parent="WanderPoints" unique_id=1898700009 groups=["npc_wander_points"]]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.45, 0, -8.1)
+
+[node name="Wander_BathroomShower" type="Marker3D" parent="WanderPoints" unique_id=1898700010 groups=["npc_wander_points"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.65, 0.1, -8.9)
+
+[node name="Wander_CorridorBath" type="Marker3D" parent="WanderPoints" unique_id=1898700011 groups=["npc_wander_points"]]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.15, 0, -5.4)

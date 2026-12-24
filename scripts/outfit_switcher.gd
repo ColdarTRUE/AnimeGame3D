@@ -155,6 +155,26 @@ const _VRM_TO_HUMANOID_BONE_MAP: Dictionary = {
 @export var npc_sit_sound: AudioStream
 @export var npc_stand_sound: AudioStream
 @export var npc_seat_audio_volume_db: float = -15.0
+@export_group("Autonomiczny spacer NPC")
+@export var wander_enabled: bool = true
+@export var wander_wait_min: float = 2.0
+@export var wander_wait_max: float = 5.0
+@export_range(0.3, 1.0, 0.02) var wander_speed_scale: float = 0.68
+@export var wander_radius: float = 2.6
+
+var _wander_origin: Vector3 = Vector3.ZERO
+var _wander_timer: float = 8.0
+var _is_wandering: bool = false
+var _wander_target_pos: Vector3 = Vector3.ZERO
+var _wander_target_yaw: float = 0.0
+var _has_wander_target_yaw: bool = false
+var _wander_idle_yaw: float = 0.0
+var _has_wander_idle_yaw: bool = false
+var _wander_stuck_timer: float = 0.0
+var _wander_best_dist: float = INF
+var _recent_wander_markers: Array[String] = []
+var _last_wander_zone: String = ""
+var _same_zone_streak: int = 0
 
 var is_walking_to_seat: bool = false
 var is_sitting: bool = false
@@ -389,7 +409,7 @@ func _process(delta: float) -> void:
 	if is_sitting or is_walking_to_seat:
 		_is_turning_to_target = false
 		return
-	if enable_npc_follow and (_walk_visual_active or _is_follow_moving):
+	if enable_npc_follow and (_walk_visual_active or _is_follow_moving or _is_wandering):
 		_is_turning_to_target = false
 		return
 	if _talk_area and bool(_talk_area.get("_npc_turning")):
@@ -460,6 +480,8 @@ func toggle_following(show_toast: bool = true) -> bool:
 func set_following(follow: bool, show_toast: bool = false) -> void:
 	if not enable_npc_follow:
 		return
+	if follow:
+		_cancel_wander()
 	is_following = follow
 	if is_sitting or is_walking_to_seat:
 		_was_following_before_sit = follow
@@ -526,6 +548,8 @@ func _setup_npc_follow() -> void:
 			_collision_body.add_to_group(&"npc")
 
 	_setup_npc_foot_align()
+	_wander_origin = global_position
+	_wander_timer = randf_range(wander_wait_min, wander_wait_max)
 
 
 func _prepare_npc_animations() -> void:
@@ -587,6 +611,7 @@ func go_to_seat(seat_point: Node3D, quiet: bool = false) -> void:
 		return
 	_kill_sit_stand_delay_tween()
 	_kill_seat_snap_tween()
+	_cancel_wander()
 	_stand_requested = false
 	if is_sitting or (is_walking_to_seat and target_seat_point == seat_point):
 		return
@@ -762,6 +787,10 @@ func _stand_up_from_seat() -> void:
 func apply_saved_state(pos: Vector3, yaw: float, follow: bool) -> void:
 	_kill_sit_stand_delay_tween()
 	_kill_seat_snap_tween()
+	_cancel_wander()
+	_recent_wander_markers.clear()
+	_last_wander_zone = ""
+	_same_zone_streak = 0
 	is_sitting = false
 	_is_sit_transitioning = false
 	is_walking_to_seat = false
@@ -937,6 +966,20 @@ func _physics_process(delta: float) -> void:
 
 	var wish_vel := Vector3.ZERO
 	var my_pos := _collision_body.global_position
+	var can_wander := (
+		wander_enabled
+		and not is_following
+		and not is_walking_to_seat
+		and not is_sitting
+		and not _is_sit_transitioning
+		and not talking_to_npc
+		and not player_unavailable
+		and not bool(_player_ref.get("is_sitting"))
+		and not bool(_player_ref.get("ui_locked"))
+		and not bool(_player_ref.get("dialogue_locked"))
+	)
+	if not can_wander and _is_wandering:
+		_cancel_wander()
 
 	# Automatyczne ponowienie podejścia do wolnego krzesła, gdy gracz usiadł zanim NPC doszedł.
 	if is_following and not is_sitting and not is_walking_to_seat and not talking_to_npc and not player_unavailable and bool(_player_ref.get("is_sitting")):
@@ -1038,6 +1081,54 @@ func _physics_process(delta: float) -> void:
 				wish_vel = move_dir * target_spd
 		else:
 			_reset_avoidance_state()
+	elif can_wander:
+		if _is_wandering:
+			var to_w_xz := Vector3(_wander_target_pos.x - my_pos.x, 0.0, _wander_target_pos.z - my_pos.z)
+			var dist_w := to_w_xz.length()
+			if dist_w <= 0.5:
+				var keep_yaw := _has_wander_target_yaw
+				var target_yaw := _wander_target_yaw
+				_cancel_wander()
+				if keep_yaw:
+					_wander_idle_yaw = target_yaw
+					_has_wander_idle_yaw = true
+				else:
+					# Fallback: obróć się w stronę gracza (w tym samym pokoju) albo środka pokoju.
+					var face_pos := _wander_origin
+					if not player_unavailable:
+						var p_dist := Vector2(_player_ref.global_position.x - my_pos.x, _player_ref.global_position.z - my_pos.z).length()
+						if p_dist <= 6.0 and not _has_wall_between(my_pos, _player_ref.global_position):
+							face_pos = _player_ref.global_position
+					var to_face := Vector3(face_pos.x - my_pos.x, 0.0, face_pos.z - my_pos.z)
+					if to_face.length_squared() > 0.04:
+						_wander_idle_yaw = atan2(to_face.x, to_face.z)
+						_has_wander_idle_yaw = true
+				_is_follow_moving = false
+				_reset_avoidance_state()
+			else:
+				if dist_w < _wander_best_dist - 0.05:
+					_wander_best_dist = dist_w
+					_wander_stuck_timer = 0.0
+				else:
+					_wander_stuck_timer += delta
+					if _wander_stuck_timer >= 1.5:
+						_cancel_wander()
+						_is_follow_moving = false
+						_reset_avoidance_state()
+				if _is_wandering:
+					_is_follow_moving = true
+					var w_dir := _compute_avoidance_direction(my_pos, to_w_xz / dist_w, dist_w, delta)
+					wish_vel = w_dir * (follow_walk_speed * wander_speed_scale)
+		else:
+			_is_follow_moving = false
+			_reset_avoidance_state()
+			if _has_wander_idle_yaw:
+				rotation.y = lerp_angle(rotation.y, _wander_idle_yaw, clampf(body_turn_speed * delta, 0.0, 1.0))
+				if absf(wrapf(_wander_idle_yaw - rotation.y, -PI, PI)) < deg_to_rad(3.0):
+					_has_wander_idle_yaw = false
+			_wander_timer -= delta
+			if _wander_timer <= 0.0:
+				_pick_next_wander_target(my_pos)
 	else:
 		_is_follow_moving = false
 		_reset_avoidance_state()
@@ -1114,6 +1205,134 @@ func _play_npc_idle_if_appropriate() -> void:
 	_anim_player.speed_scale = 1.0
 	if _npc_idle_anim != &"" and _anim_player.has_animation(_npc_idle_anim) and _anim_player.current_animation != _npc_idle_anim:
 		_anim_player.play(_npc_idle_anim, 0.22)
+
+
+func _cancel_wander() -> void:
+	_is_wandering = false
+	_has_wander_target_yaw = false
+	_has_wander_idle_yaw = false
+	_wander_stuck_timer = 0.0
+	_wander_best_dist = INF
+	_wander_timer = randf_range(wander_wait_min, maxf(wander_wait_max, wander_wait_min))
+
+
+func _get_wander_zone(marker_name: String) -> String:
+	var lower := marker_name.to_lower()
+	if lower.contains("corridor"):
+		return "corridor"
+	if lower.contains("kitchen"):
+		return "kitchen"
+	if lower.contains("bath"):
+		return "bathroom"
+	if lower.contains("salon") or lower.contains("lamp"):
+		return "salon"
+	return "bedroom"
+
+
+func _pick_next_wander_target(my_pos: Vector3) -> void:
+	_wander_timer = randf_range(wander_wait_min, maxf(wander_wait_max, wander_wait_min))
+	var scene_root := get_tree().current_scene if get_tree() else null
+	var lighting := scene_root.find_child("LightingController", true, false) if scene_root else null
+	var is_day := bool(lighting.call("is_daytime")) if (lighting != null and lighting.has_method("is_daytime")) else false
+
+	# 1. Spróbuj punktów z grupy npc_wander_points (bez ściany po drodze, unikanie ostatnich 3 i wyjście z pokoju po 2 postojach).
+	var visible_markers: Array[Node3D] = []
+	var fresh_markers: Array[Node3D] = []
+	var has_blocked_room_marker := false
+	for node in get_tree().get_nodes_in_group(&"npc_wander_points"):
+		var pt := node as Node3D
+		if pt == null:
+			continue
+		var d := Vector2(pt.global_position.x - my_pos.x, pt.global_position.z - my_pos.z).length()
+		if d < 1.2 or d > 14.0:
+			continue
+		if _has_wall_between(my_pos, pt.global_position):
+			has_blocked_room_marker = true
+			continue
+		visible_markers.append(pt)
+		if not _recent_wander_markers.has(String(pt.name)):
+			fresh_markers.append(pt)
+
+	var pool: Array[Node3D] = fresh_markers if not fresh_markers.is_empty() else visible_markers
+	if not pool.is_empty():
+		var weights: Array[int] = []
+		var total_weight := 0
+		for pt in pool:
+			var pt_name := String(pt.name)
+			var lower_name := pt_name.to_lower()
+			var zone := _get_wander_zone(pt_name)
+			var w := 2
+			if is_day and (lower_name.contains("window") or lower_name.contains("salon")):
+				w += 2
+			elif not is_day and (lower_name.contains("lamp") or lower_name.contains("center") or lower_name.contains("room")):
+				w += 2
+			if _same_zone_streak >= 2:
+				if zone != _last_wander_zone:
+					w += 4
+				else:
+					w = 1
+			if has_blocked_room_marker and lower_name.contains("corridor"):
+				w += 2
+			if _recent_wander_markers.has(pt_name):
+				w = 1
+			weights.append(w)
+			total_weight += w
+
+		var roll := randi() % total_weight
+		var picked: Node3D = pool[pool.size() - 1]
+		for i in range(pool.size()):
+			roll -= weights[i]
+			if roll < 0:
+				picked = pool[i]
+				break
+
+		var picked_name := String(picked.name)
+		_recent_wander_markers.append(picked_name)
+		if _recent_wander_markers.size() > 3:
+			_recent_wander_markers.pop_front()
+		var picked_zone := _get_wander_zone(picked_name)
+		if picked_zone == _last_wander_zone:
+			_same_zone_streak += 1
+		else:
+			_last_wander_zone = picked_zone
+			_same_zone_streak = 1
+
+		_wander_target_pos = picked.global_position
+		_wander_target_yaw = picked.global_transform.basis.get_euler().y
+		_has_wander_target_yaw = true
+		_wander_best_dist = Vector2(_wander_target_pos.x - my_pos.x, _wander_target_pos.z - my_pos.z).length()
+		_wander_stuck_timer = 0.0
+		_is_wandering = true
+		return
+
+	# 2. Fallback: losowy wolny punkt w promieniu wander_radius z odstępem od ścian w 4 kierunkach.
+	var w3d := get_world_3d()
+	var space := w3d.direct_space_state if w3d else null
+	for _i in range(10):
+		var ang := randf_range(0.0, TAU)
+		var rad := randf_range(1.1, maxf(wander_radius, 1.2))
+		var cand := _wander_origin + Vector3(cos(ang) * rad, 0.0, sin(ang) * rad)
+		cand.y = my_pos.y
+		var to_cand := Vector3(cand.x - my_pos.x, 0.0, cand.z - my_pos.z)
+		var dist := to_cand.length()
+		if dist < 0.9 or _has_wall_between(my_pos, cand):
+			continue
+		if space != null:
+			if _probe_obstacle_distance(my_pos, to_cand / dist, dist, 0.16) < dist - 0.15:
+				continue
+			var clear := true
+			for check_dir in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+				if _probe_obstacle_distance(cand, check_dir, 0.75, 0.0) < 0.65:
+					clear = false
+					break
+			if not clear:
+				continue
+		_wander_target_pos = cand
+		_has_wander_target_yaw = false
+		_wander_best_dist = dist
+		_wander_stuck_timer = 0.0
+		_is_wandering = true
+		return
 
 
 func _reset_avoidance_state() -> void:
