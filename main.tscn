@@ -734,6 +734,12 @@ autoplay = &"idle_anim"
 
 [node name="TalkArea" type="Area3D" parent="Magician" unique_id=1370388214]
 script = ExtResource("5_lquwl")
+bathroom_lines = Array[String](["Hej! Zapukałbyś chociaż... właśnie wyszłam spod prysznica.", "Trochę krępująco, kiedy tak stoisz tu w łazience.", "Zaraz się przebiorę, tylko skończę tutaj.", "Nie no, bez przesady, już wychodziłam"])
+sitting_lines = Array[String](["Miło tak na chwilę usiąść razem, prawda?", "Dobrze czasem odpocząć zamiast ciągle chodzić po mieszkaniu.", "Zawsze przyjemniej posiedzieć w towarzystwie.", "Nie ma to jak nic nie robić."])
+kitchen_lines = Array[String](["Zastanawiałam się, czy nie zrobić czegoś do jedzenia.", "W kuchni jest dziś całkiem spokojnie. Zgłodniałeś?", "Lubię tu czasem zajrzeć — pachnie jak w domu.", "Kto tu to zostawił?"])
+salon_lines = Array[String](["Salon jest całkiem przytulny, zwłaszcza kiedy usiądzie się na kanapie.", "Chcesz chwilę posiedzieć albo porozmawiać w salonie?", "Czasem zaglądam tu, żeby po prostu odetchnąć.", "Telewizor nie działa, sprawdzałam."])
+day_lines = Array[String](["Hej! Ładnie dziś za oknem, prawda?", "W dzień mieszkanie wydaje się od razu bardziej żywe.", "Dobrze Cię widzieć. Co robimy dalej?", "Chciałabym kiedyś wyjść z tego przeklętego domu."])
+night_lines = Array[String](["Hej... późno już, trochę tu cicho nocą.", "Dobrze, że nie jestem tu sama o tej porze.", "Nocą wszystko wydaje się jakieś spokojniejsze.", "Nie lubię ciemności."])
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Magician/TalkArea" unique_id=209945895]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)

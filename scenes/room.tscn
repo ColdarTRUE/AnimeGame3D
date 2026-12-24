@@ -17,10 +17,8 @@
 [ext_resource type="Script" uid="uid://dtfe8kkupkoml" path="res://scripts/food_prop_mesh.gd" id="15_food_script"]
 [ext_resource type="Material" path="res://materials/floor_material.tres" id="16_floor_mat"]
 [ext_resource type="Material" uid="uid://dtxrlxyxrb0g4" path="res://materials/wall_material.tres" id="17_wall_mat"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ceiling"]
-albedo_color = Color(0.24, 0.2, 0.18, 1)
-roughness = 0.88
+[ext_resource type="Material" path="res://materials/ceiling_material.tres" id="18_ceiling_mat"]
+[ext_resource type="Material" path="res://materials/baseboard_material.tres" id="19_baseboard_mat"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wood_dark"]
 next_pass = ExtResource("2_env_outline")
@@ -767,7 +765,7 @@ material = ExtResource("16_floor_mat")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3, -0.049365282)
 use_collision = true
 size = Vector3(6.2, 0.2, 7.2987304)
-material = SubResource("StandardMaterial3D_ceiling")
+material = ExtResource("18_ceiling_mat")
 
 [node name="Wall_Back_Left" type="CSGBox3D" parent="Structure" unique_id=1558872876]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.96, 1.6, -3.6)
@@ -1350,7 +1348,7 @@ material = ExtResource("16_floor_mat")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 3.3, -5.400104)
 use_collision = true
 size = Vector3(3, 0.2, 3.4019408)
-material = SubResource("StandardMaterial3D_ceiling")
+material = ExtResource("18_ceiling_mat")
 
 [node name="Wall_West_Short" type="CSGBox3D" parent="Corridor" unique_id=1898200204]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.6, -6.6960325)
@@ -1482,7 +1480,7 @@ material = ExtResource("16_floor_mat")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 3.3, -4.95)
 use_collision = true
 size = Vector3(8.8, 0.2, 2.5)
-material = SubResource("StandardMaterial3D_ceiling")
+material = ExtResource("18_ceiling_mat")
 
 [node name="Wall_WestEnd" type="CSGBox3D" parent="Corridor/CorridorWest" unique_id=1898200225]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 1.6, -4.85)
@@ -1727,7 +1725,7 @@ material = ExtResource("17_wall_mat")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 5.5, -9.85)
 use_collision = true
 size = Vector3(3, 0.2, 5.3)
-material = SubResource("StandardMaterial3D_ceiling")
+material = ExtResource("18_ceiling_mat")
 
 [node name="Bulkhead_South" type="CSGBox3D" parent="Corridor/Stairwell" unique_id=1898200244]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 4.3, -7.2)
@@ -1775,7 +1773,7 @@ material = ExtResource("17_wall_mat")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 3.78, -12.55)
 use_collision = true
 size = Vector3(2.6, 3.24, 0.2)
-material = SubResource("StandardMaterial3D_ceiling")
+material = ExtResource("18_ceiling_mat")
 
 [node name="RampCollider" type="StaticBody3D" parent="Corridor/Stairwell" unique_id=1898200252 groups=["surface_wood"]]
 transform = Transform3D(1, 0, 0, 0, 0.857493, -0.514496, 0, 0.514496, 0.857493, 1.7, 0.99425, -9.05145)
@@ -1878,7 +1876,7 @@ material = ExtResource("16_floor_mat")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.3, 3.3, 0.9)
 use_collision = true
 size = Vector3(8.4, 0.2, 9.2)
-material = SubResource("StandardMaterial3D_ceiling")
+material = ExtResource("18_ceiling_mat")
 
 [node name="Wall_West" type="CSGBox3D" parent="LargeSalon" unique_id=1898200303]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.6, 1.6, 0.9)
@@ -2188,13 +2186,13 @@ material = ExtResource("16_floor_mat")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.3, 3.3, -8.9)
 use_collision = true
 size = Vector3(4.2, 0.2, 5.4)
-material = SubResource("StandardMaterial3D_ceiling")
+material = ExtResource("18_ceiling_mat")
 
 [node name="Ceiling_East" type="CSGBox3D" parent="LShapeRoom" unique_id=1898200404]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5008361, 3.3, -8.8918705)
 use_collision = true
 size = Vector3(5.398328, 0.2, 5.41626)
-material = SubResource("StandardMaterial3D_ceiling")
+material = ExtResource("18_ceiling_mat")
 
 [node name="Wall_North" type="CSGBox3D" parent="LShapeRoom" unique_id=1898200405]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.606775, 1.6, -11.7)
@@ -3369,7 +3367,7 @@ transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 3.4, 0)
 use_collision = true
 polygon = PackedVector2Array(3.2, 3.7, 6.6, 3.7, 8.4, 5.5, 8.4, 7.7, 6.6, 9.5, 3.2, 9.5)
 depth = 0.2
-material = SubResource("StandardMaterial3D_ceiling")
+material = ExtResource("18_ceiling_mat")
 
 [node name="Wall_North" type="CSGBox3D" parent="PolygonRoom" unique_id=1898200503]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.92, 1.6, -9.6)
@@ -4221,3 +4219,193 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.6, 0.1, -9.29126)
 
 [node name="Wander_CorridorBath" type="Marker3D" parent="WanderPoints" unique_id=1898700011 groups=["npc_wander_points"]]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.6623096, 0, -5.4)
+
+[node name="Wander_CorridorUpperStair" type="Marker3D" parent="WanderPoints" unique_id=47978010 groups=["npc_wander_points"]]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.6619793, 2.1611936, -11.306349)
+
+[node name="Baseboards" type="Node3D" parent="." unique_id=1898800000]
+
+[node name="Bedroom" type="Node3D" parent="Baseboards" unique_id=1898800001]
+
+[node name="BB_Bed_NorthLeft" type="CSGBox3D" parent="Baseboards/Bedroom" unique_id=1898800002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.91, 0.05, -3.489)
+size = Vector3(4.18, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Bed_NorthRight" type="CSGBox3D" parent="Baseboards/Bedroom" unique_id=1898800003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.61, 0.05, -3.489)
+size = Vector3(0.78, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Bed_South" type="CSGBox3D" parent="Baseboards/Bedroom" unique_id=1898800004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 3.489)
+size = Vector3(6, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Bed_WestBack" type="CSGBox3D" parent="Baseboards/Bedroom" unique_id=1898800005]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.989, 0.05, -1.785)
+size = Vector3(0.022, 0.1, 3.43)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Bed_WestFront" type="CSGBox3D" parent="Baseboards/Bedroom" unique_id=1898800006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.989, 0.05, 2.235)
+size = Vector3(0.022, 0.1, 2.53)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Bed_East" type="CSGBox3D" parent="Baseboards/Bedroom" unique_id=1898800007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.989, 0.05, 0)
+size = Vector3(0.022, 0.1, 7)
+material = ExtResource("19_baseboard_mat")
+
+[node name="Corridor" type="Node3D" parent="Baseboards" unique_id=1898800008]
+
+[node name="BB_Corr_SouthEast" type="CSGBox3D" parent="Baseboards/Corridor" unique_id=1898800009]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.61, 0.05, -3.711)
+size = Vector3(0.78, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Corr_SouthMid" type="CSGBox3D" parent="Baseboards/Corridor" unique_id=1898800010]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.75, 0.05, -3.711)
+size = Vector3(5.86, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Corr_SouthWest" type="CSGBox3D" parent="Baseboards/Corridor" unique_id=1898800011]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.06, 0.05, -3.711)
+size = Vector3(2.68, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Corr_NorthEast" type="CSGBox3D" parent="Baseboards/Corridor" unique_id=1898800012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.94, 0.05, -5.989)
+size = Vector3(6.68, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Corr_NorthWest" type="CSGBox3D" parent="Baseboards/Corridor" unique_id=1898800013]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.86, 0.05, -5.989)
+size = Vector3(1.08, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Corr_EastSouth" type="CSGBox3D" parent="Baseboards/Corridor" unique_id=1898800014]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.989, 0.05, -4.29)
+size = Vector3(0.022, 0.1, 1.18)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Corr_EastNorth" type="CSGBox3D" parent="Baseboards/Corridor" unique_id=1898800015]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.989, 0.05, -6.56)
+size = Vector3(0.022, 0.1, 1.28)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Corr_WestEnd" type="CSGBox3D" parent="Baseboards/Corridor" unique_id=1898800016]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.389, 0.05, -4.85)
+size = Vector3(0.022, 0.1, 2.3)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Corr_StairWestReturn" type="CSGBox3D" parent="Baseboards/Corridor" unique_id=1898800017]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.411, 0.05, -6.6)
+size = Vector3(0.022, 0.1, 1.2)
+material = ExtResource("19_baseboard_mat")
+
+[node name="Salon" type="Node3D" parent="Baseboards" unique_id=1898800018]
+
+[node name="BB_Salon_West" type="CSGBox3D" parent="Baseboards/Salon" unique_id=1898800019]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.489, 0.05, 0.9)
+size = Vector3(0.022, 0.1, 8.8)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Salon_NorthWest" type="CSGBox3D" parent="Baseboards/Salon" unique_id=1898800020]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.61, 0.05, -3.489)
+size = Vector3(5.78, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Salon_NorthEast" type="CSGBox3D" parent="Baseboards/Salon" unique_id=1898800021]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.94, 0.05, -3.489)
+size = Vector3(1.48, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Salon_South" type="CSGBox3D" parent="Baseboards/Salon" unique_id=1898800022]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.35, 0.05, 5.289)
+size = Vector3(8.3, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Salon_EastBack" type="CSGBox3D" parent="Baseboards/Salon" unique_id=1898800023]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.211, 0.05, -1.785)
+size = Vector3(0.022, 0.1, 3.43)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Salon_EastFront" type="CSGBox3D" parent="Baseboards/Salon" unique_id=1898800024]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.211, 0.05, 3.135)
+size = Vector3(0.022, 0.1, 4.33)
+material = ExtResource("19_baseboard_mat")
+
+[node name="Kitchen" type="Node3D" parent="Baseboards" unique_id=1898800025]
+
+[node name="BB_Kit_North" type="CSGBox3D" parent="Baseboards/Kitchen" unique_id=1898800026]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.606162, 0.05, -11.589)
+size = Vector3(7.612324, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Kit_EastAlcove" type="CSGBox3D" parent="Baseboards/Kitchen" unique_id=1898800027]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.811, 0.05, -10.1)
+size = Vector3(0.022, 0.1, 3)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Kit_EastAlcove2" type="CSGBox3D" parent="Baseboards/Kitchen" unique_id=1908459178]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.389711, 0.05, -8.900164)
+size = Vector3(0.022, 0.1, 5.3576813)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Kit_InnerEW" type="CSGBox3D" parent="Baseboards/Kitchen" unique_id=1898800028]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.05, -8.611)
+size = Vector3(3.4, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Kit_InnerNS" type="CSGBox3D" parent="Baseboards/Kitchen" unique_id=1898800029]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.211, 0.05, -7.4)
+size = Vector3(0.022, 0.1, 2.4)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Kit_SouthWest" type="CSGBox3D" parent="Baseboards/Kitchen" unique_id=1898800030]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.359934, 0.05, -6.211)
+size = Vector3(2.0798683, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Kit_SouthEast" type="CSGBox3D" parent="Baseboards/Kitchen" unique_id=1898800031]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.74, 0.05, -6.211)
+size = Vector3(1.08, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="Bathroom" type="Node3D" parent="Baseboards" unique_id=1898800032]
+
+[node name="BB_Bath_WestSouth" type="CSGBox3D" parent="Baseboards/Bathroom" unique_id=1898800033]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.211, 0.05, -4.29)
+size = Vector3(0.022, 0.1, 1.18)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Bath_WestNorth" type="CSGBox3D" parent="Baseboards/Bathroom" unique_id=1898800034]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.211, 0.05, -7.135)
+size = Vector3(0.022, 0.1, 2.43)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Bath_South" type="CSGBox3D" parent="Baseboards/Bathroom" unique_id=1898800035]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.9, 0.05, -3.711)
+size = Vector3(3.4, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Bath_North" type="CSGBox3D" parent="Baseboards/Bathroom" unique_id=1898800036]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.575, 0.05, -9.489)
+size = Vector3(2.05, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Bath_East" type="CSGBox3D" parent="Baseboards/Bathroom" unique_id=1898800037]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.389, 0.05, -6.6)
+size = Vector3(0.022, 0.1, 2.2)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Bath_NE" type="CSGBox3D" parent="Baseboards/Bathroom" unique_id=1898800038]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 7.4922, 0.05, -8.5922)
+size = Vector3(2.5456, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Bath_SE" type="CSGBox3D" parent="Baseboards/Bathroom" unique_id=1898800039]
+transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, 7.4922, 0.05, -4.6078)
+size = Vector3(2.5456, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")

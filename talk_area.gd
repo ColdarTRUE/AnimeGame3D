@@ -99,6 +99,38 @@ extends Area3D
 @export var npc_turn_speed: float = 5.0
 @export var npc_turn_threshold_deg: float = 20.0
 
+@export_group("Contextual Dialogues")
+@export var bathroom_lines: Array[String] = [
+	"Hej! Zapukałbyś chociaż... właśnie wyszłam spod prysznica.",
+	"Trochę krępująco, kiedy tak stoisz tu w łazience.",
+	"Zaraz się przebiorę, tylko skończę tutaj."
+]
+@export var sitting_lines: Array[String] = [
+	"Miło tak na chwilę usiąść razem, prawda?",
+	"Dobrze czasem odpocząć zamiast ciągle chodzić po mieszkaniu.",
+	"Zawsze przyjemniej posiedzieć w towarzystwie."
+]
+@export var kitchen_lines: Array[String] = [
+	"Zastanawiałam się, czy nie zrobić czegoś do jedzenia.",
+	"W kuchni jest dziś całkiem spokojnie. Zgłodniałeś?",
+	"Lubię tu czasem zajrzeć — pachnie jak w domu."
+]
+@export var salon_lines: Array[String] = [
+	"Salon jest całkiem przytulny, zwłaszcza kiedy usiądzie się na kanapie.",
+	"Chcesz chwilę posiedzieć albo porozmawiać w salonie?",
+	"Czasem zaglądam tu, żeby po prostu odetchnąć."
+]
+@export var day_lines: Array[String] = [
+	"Hej! Ładnie dziś za oknem, prawda?",
+	"W dzień mieszkanie wydaje się od razu bardziej żywe.",
+	"Dobrze Cię widzieć. Co robimy dalej?"
+]
+@export var night_lines: Array[String] = [
+	"Hej... późno już, trochę tu cicho nocą.",
+	"Dobrze, że nie jestem tu sama o tej porze.",
+	"Nocą wszystko wydaje się jakieś spokojniejsze."
+]
+
 @export_group("Dźwięk pisania")
 @export var typewriter_player: AudioStreamPlayer
 @export var typewriter_sound: AudioStream
@@ -147,6 +179,7 @@ var _prompt_bar: Control
 var _follow_sep_label: Control
 var _follow_icon_rect: Control
 var _follow_prompt_label: Label
+var _last_context_line: Dictionary = {}
 
 const _VOWEL_SHAPES: PackedStringArray = ["Fcl_MTH_A", "Fcl_MTH_I", "Fcl_MTH_O", "Fcl_MTH_E", "Fcl_MTH_U"]
 const _TYPING_MOUTH_SHAPES: PackedStringArray = [
@@ -510,9 +543,19 @@ func start_dialogue() -> void:
 			_npc_turning = rad_to_deg(angle_diff) > npc_turn_threshold_deg
 
 	if _using_tree:
-		_show_tree_node(_active_node_id)
+		if _active_node_id == start_node_id:
+			var opening := _pick_contextual_opening(npc)
+			if not opening.is_empty():
+				if dialogue_tree.has("menu_glowne"):
+					opening["next"] = "menu_glowne"
+				_show_line_entry(opening)
+			else:
+				_show_tree_node(_active_node_id)
+		else:
+			_show_tree_node(_active_node_id)
 	else:
-		_show_line_entry({"text": _active_lines[line_index], "emotion": "neutral"})
+		var fallback_opening := _pick_contextual_opening(npc)
+		_show_line_entry(fallback_opening if not fallback_opening.is_empty() else {"text": _active_lines[line_index], "emotion": "neutral"})
 
 	if not npc_busy_sitting and _anim_player and _anim_player.has_animation(_salute_anim):
 		_anim_player.play(_salute_anim, 0.2)
@@ -547,6 +590,60 @@ func start_object_dialogue(custom_speaker: String, custom_lines: Array[String], 
 
 	_show_line_entry({"text": _active_lines[line_index], "emotion": "neutral"})
 	return true
+
+
+func _pick_contextual_opening(npc: Node3D) -> Dictionary:
+	var cat := ""
+	var pool: Array[String] = []
+	var emotion := "neutral"
+
+	var pos := npc.global_position if npc != null else global_position
+	var in_bathroom := npc != null and bool(npc.get("_in_bathroom_towel_mode"))
+	if not in_bathroom:
+		in_bathroom = pos.x >= 3.20 and pos.x <= 8.45 and pos.z >= -9.55 and pos.z <= -3.65
+
+	if in_bathroom and not bathroom_lines.is_empty():
+		cat = "bathroom"
+		pool = bathroom_lines
+		emotion = "surprised"
+	elif npc != null and bool(npc.get("is_sitting")) and not sitting_lines.is_empty():
+		cat = "sitting"
+		pool = sitting_lines
+		emotion = "happy"
+	elif pos.x <= -1.70 and pos.z <= -6.20 and not kitchen_lines.is_empty():
+		cat = "kitchen"
+		pool = kitchen_lines
+		emotion = "happy"
+	elif pos.x <= -3.20 and pos.z >= -3.60 and pos.z <= 5.50 and not salon_lines.is_empty():
+		cat = "salon"
+		pool = salon_lines
+		emotion = "neutral"
+	else:
+		var scene_root := get_tree().current_scene if get_tree() else null
+		var lighting := scene_root.find_child("LightingController", true, false) if scene_root else null
+		var is_day := bool(lighting.call("is_daytime")) if (lighting != null and lighting.has_method("is_daytime")) else false
+		if is_day and not day_lines.is_empty():
+			cat = "day"
+			pool = day_lines
+			emotion = "happy"
+		elif not is_day and not night_lines.is_empty():
+			cat = "night"
+			pool = night_lines
+			emotion = "neutral"
+
+	if pool.is_empty():
+		return {}
+
+	var last_line := str(_last_context_line.get(cat, ""))
+	var candidates: Array[String] = []
+	for line in pool:
+		if line != last_line or pool.size() == 1:
+			candidates.append(line)
+	if candidates.is_empty():
+		candidates = pool
+	var picked := candidates[randi() % candidates.size()]
+	_last_context_line[cat] = picked
+	return {"text": picked, "emotion": emotion}
 
 
 func _show_tree_node(node_id: String) -> void:

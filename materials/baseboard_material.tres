@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Material" uid="uid://cufrrs7i6v7q8" path="res://materials/env_outline.tres" id="1_outline"]
+
+[resource]
+next_pass = ExtResource("1_outline")
+albedo_color = Color(0.28, 0.19, 0.13, 1)
+roughness = 0.55
