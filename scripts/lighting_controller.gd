@@ -8,6 +8,12 @@ signal time_of_day_changed(is_day: bool)
 @export var start_in_day: bool = false
 @export var toggle_key: Key = KEY_L
 
+@export_group("Ambience pory dnia")
+@export var day_ambience_stream: AudioStream
+@export var night_ambience_stream: AudioStream
+@export var ambience_volume_db: float = -24.0
+@export var ambience_crossfade_duration: float = 1.8
+
 @export_group("Referencje sceny")
 @export_node_path("WorldEnvironment") var world_environment_path: NodePath = NodePath("../WorldEnvironment")
 @export_node_path("DirectionalLight3D") var sun_light_path: NodePath = NodePath("../Room/Window/SunLight")
@@ -88,12 +94,23 @@ var _night_desk_energy: float = 0.9
 var _night_sky_panel_mat: Material
 var _day_sky: Sky
 var _day_sky_panel_mat: StandardMaterial3D
+var _day_ambience_player: AudioStreamPlayer
+var _night_ambience_player: AudioStreamPlayer
+var _ambience_tween: Tween
+var _ambience_initialized: bool = false
 
 
 func _ready() -> void:
 	_resolve_nodes()
 	_capture_night_state()
+	_setup_ambience_players()
 	set_time_of_day(start_in_day)
+
+
+func _exit_tree() -> void:
+	if _ambience_tween and _ambience_tween.is_valid():
+		_ambience_tween.kill()
+	_ambience_tween = null
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -139,7 +156,79 @@ func set_time_of_day(is_day: bool) -> void:
 
 	_sync_desk_lamp_prompt()
 	_update_status_label()
+	_update_ambience(is_day, not _ambience_initialized)
+	_ambience_initialized = true
 	time_of_day_changed.emit(_is_day)
+
+
+func _setup_ambience_players() -> void:
+	if _day_ambience_player == null:
+		_day_ambience_player = AudioStreamPlayer.new()
+		_day_ambience_player.name = "DayAmbiencePlayer"
+		_day_ambience_player.bus = &"SFX"
+		add_child(_day_ambience_player)
+	if _night_ambience_player == null:
+		_night_ambience_player = AudioStreamPlayer.new()
+		_night_ambience_player.name = "NightAmbiencePlayer"
+		_night_ambience_player.bus = &"SFX"
+		add_child(_night_ambience_player)
+	var day_st := day_ambience_stream if day_ambience_stream != null else _create_room_tone_stream(true)
+	var night_st := night_ambience_stream if night_ambience_stream != null else _create_room_tone_stream(false)
+	if day_st != null and "loop" in day_st:
+		day_st.set("loop", true)
+	if night_st != null and "loop" in night_st:
+		night_st.set("loop", true)
+	_day_ambience_player.stream = day_st
+	_night_ambience_player.stream = night_st
+	_day_ambience_player.volume_db = -80.0
+	_night_ambience_player.volume_db = -80.0
+	_day_ambience_player.play()
+	_night_ambience_player.play()
+
+
+func _update_ambience(is_day: bool, immediate: bool) -> void:
+	if _day_ambience_player == null or _night_ambience_player == null:
+		return
+	if _ambience_tween and _ambience_tween.is_valid():
+		_ambience_tween.kill()
+	var day_target := ambience_volume_db if is_day else -80.0
+	var night_target := -80.0 if is_day else ambience_volume_db
+	if immediate:
+		_day_ambience_player.volume_db = day_target
+		_night_ambience_player.volume_db = night_target
+		return
+	var dur := maxf(ambience_crossfade_duration, 0.1)
+	_ambience_tween = create_tween()
+	_ambience_tween.parallel().tween_property(_day_ambience_player, "volume_db", day_target, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_ambience_tween.parallel().tween_property(_night_ambience_player, "volume_db", night_target, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _create_room_tone_stream(is_day: bool) -> AudioStreamWAV:
+	# Cichy zapętlony room tone placeholder: cieplejszy szum powietrza w dzień, niższy pomruk w nocy.
+	var sample_rate := 22050
+	var duration := 2.0
+	var count := int(sample_rate * duration)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6101 if is_day else 6202
+	var lp := 0.0
+	var lp_rate := 0.06 if is_day else 0.025
+	for i in range(count):
+		var t := float(i) / float(sample_rate)
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), lp_rate)
+		var hum := sin(TAU * (95.0 if is_day else 62.0) * t) * (0.04 if is_day else 0.08)
+		var s := clampf((lp * 0.65 + hum) * 0.45, -1.0, 1.0)
+		data.encode_s16(i * 2, clampi(int(round(s * 32767.0)), -32768, 32767))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = count
+	wav.data = data
+	return wav
 
 
 func _resolve_nodes() -> void:
@@ -166,6 +255,8 @@ func _capture_night_state() -> void:
 	if _night_captured:
 		return
 	if _world_env and _world_env.environment:
+		# Kopiujemy Environment, aby zmiany dnia/nocy nigdy nie nadpisywały współdzielonego SubResource przy reload_current_scene().
+		_world_env.environment = _world_env.environment.duplicate() as Environment
 		var env := _world_env.environment
 		_night_bg_mode = env.background_mode
 		_night_bg_color = env.background_color

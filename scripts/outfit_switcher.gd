@@ -152,6 +152,9 @@ const _VRM_TO_HUMANOID_BONE_MAP: Dictionary = {
 @export var unstuck_duration: float = 0.6
 @export var npc_sit_stand_delay: float = 0.7
 @export var npc_sit_max_distance: float = 5.5
+@export var npc_sit_sound: AudioStream
+@export var npc_stand_sound: AudioStream
+@export var npc_seat_audio_volume_db: float = -15.0
 
 var is_walking_to_seat: bool = false
 var is_sitting: bool = false
@@ -165,6 +168,7 @@ var _seat_snap_tween: Tween
 var _seat_stuck_timer: float = 0.0
 var _seat_best_dist: float = INF
 var _sit_retry_timer: float = 0.0
+var _npc_seat_audio: AudioStreamPlayer3D
 
 var _skeleton: Skeleton3D
 var _talk_area: Node
@@ -598,6 +602,22 @@ func go_to_seat(seat_point: Node3D, quiet: bool = false) -> void:
 	print("[NPC Seat] Start podejścia -> %s (dist=%.2fm)" % [seat_point.name, dist_xz])
 
 
+func _play_npc_seat_sound(is_sit: bool) -> void:
+	if _npc_seat_audio == null:
+		_npc_seat_audio = AudioStreamPlayer3D.new()
+		_npc_seat_audio.name = "NPCSeatAudio"
+		_npc_seat_audio.position = Vector3(0.0, 0.5, 0.0)
+		_npc_seat_audio.bus = &"SFX"
+		add_child(_npc_seat_audio)
+	var st: AudioStream = npc_sit_sound if is_sit else npc_stand_sound
+	if st == null:
+		return
+	_npc_seat_audio.stream = st
+	_npc_seat_audio.volume_db = npc_seat_audio_volume_db
+	_npc_seat_audio.pitch_scale = randf_range(0.95, 1.05)
+	_npc_seat_audio.play()
+
+
 func _has_wall_between(from_pos: Vector3, to_pos: Vector3) -> bool:
 	var w3d := get_world_3d()
 	if w3d == null or w3d.direct_space_state == null:
@@ -695,6 +715,7 @@ func _begin_npc_sit(seat_point: Node3D) -> void:
 
 	if _anim_player != null and _anim_player.has_animation(&"sit/sitting_enter"):
 		print("[NPC Seat] Start animacji sit/sitting_enter na %s" % seat_point.name)
+		_play_npc_seat_sound(true)
 		_anim_player.speed_scale = 1.0
 		_anim_player.play(&"sit/sitting_enter", 0.15)
 		await _anim_player.animation_finished
@@ -719,6 +740,7 @@ func _stand_up_from_seat() -> void:
 	_stand_requested = false
 
 	if _anim_player != null and _anim_player.has_animation(&"sit/sitting_exit"):
+		_play_npc_seat_sound(false)
 		_anim_player.speed_scale = 1.0
 		_anim_player.play(&"sit/sitting_exit", 0.15)
 		await _anim_player.animation_finished

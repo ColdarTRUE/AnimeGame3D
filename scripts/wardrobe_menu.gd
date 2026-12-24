@@ -3,6 +3,8 @@ extends CanvasLayer
 ## Czas wyciemnienia przed zmianą stroju oraz rozjaśnienia po zmianie.
 @export var fade_out_duration: float = 0.20
 @export var fade_in_duration: float = 0.26
+@export var clothes_change_sound: AudioStream
+@export var clothes_change_volume_db: float = -10.0
 
 @onready var panel: Panel = get_node_or_null("WardrobePanel") as Panel
 @onready var target_player_btn: Button = get_node_or_null("WardrobePanel/MarginContainer/VBox/TargetRow/PlayerTargetBtn") as Button
@@ -19,6 +21,7 @@ var _player_switcher: Node
 var _magician_switcher: Node
 var _fade_overlay: ColorRect
 var _fade_tween: Tween
+var _clothes_audio: AudioStreamPlayer3D
 
 
 func _ready() -> void:
@@ -185,7 +188,26 @@ func _on_outfit_picked(idx: int) -> void:
 func _apply_picked_outfit(switcher: Node, idx: int) -> void:
 	if switcher != null and switcher.has_method("select_outfit"):
 		switcher.call("select_outfit", idx)
+		_play_clothes_change_sound(switcher)
 	_refresh_ui()
+
+
+func _play_clothes_change_sound(switcher: Node) -> void:
+	if clothes_change_sound == null:
+		return
+	if _clothes_audio == null or not is_instance_valid(_clothes_audio):
+		_clothes_audio = AudioStreamPlayer3D.new()
+		_clothes_audio.name = "ClothesChangeAudio"
+		_clothes_audio.bus = &"SFX"
+		_clothes_audio.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+		var host: Node = get_tree().current_scene if (get_tree() and get_tree().current_scene != null) else self
+		host.add_child(_clothes_audio)
+	if switcher is Node3D:
+		_clothes_audio.global_position = (switcher as Node3D).global_position
+	_clothes_audio.stream = clothes_change_sound
+	_clothes_audio.volume_db = clothes_change_volume_db
+	_clothes_audio.pitch_scale = randf_range(0.95, 1.05)
+	_clothes_audio.play()
 
 
 func _on_fade_finished() -> void:

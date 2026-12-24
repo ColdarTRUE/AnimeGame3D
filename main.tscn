@@ -19,6 +19,8 @@
 [ext_resource type="Animation" uid="uid://bn6sggnef2bo5" path="res://animations/sitting_enter.res" id="25_sit_enter"]
 [ext_resource type="Animation" uid="uid://ckv2xch4y06q2" path="res://animations/sitting_exit.res" id="26_sit_exit"]
 [ext_resource type="Animation" uid="uid://oqteo3cedmjw" path="res://animations/sitting_idle.res" id="27_sit_idle"]
+[ext_resource type="AudioStream" uid="uid://dwei186bj08qu" path="res://audio/freesound_community-night-ambience-17064.mp3" id="28_night_ambience"]
+[ext_resource type="AudioStream" uid="uid://dutb3yxyb62y4" path="res://audio/freesound_community-clothes-drop-2-40202.mp3" id="29_clothes_drop"]
 
 [sub_resource type="Environment" id="Environment_1bvp3"]
 background_mode = 1
@@ -963,11 +965,13 @@ ambient_stream = ExtResource("21_room_music")
 
 [node name="LightingController" type="Node" parent="." unique_id=1895000501]
 script = ExtResource("20_lighting")
+night_ambience_stream = ExtResource("28_night_ambience")
 
 [node name="WardrobeHUD" type="CanvasLayer" parent="." unique_id=1895000401]
 layer = 8
 visible = false
 script = ExtResource("19_wardrobe_ui")
+clothes_change_sound = ExtResource("29_clothes_drop")
 
 [node name="WardrobePanel" type="Panel" parent="WardrobeHUD" unique_id=1895000402]
 visible = false

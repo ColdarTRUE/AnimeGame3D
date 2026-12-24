@@ -41,6 +41,9 @@ extends CharacterBody3D
 @export var carpet_volume_db: float = -16.0
 @export var step_pitch_min: float = 0.90
 @export var step_pitch_max: float = 1.10
+@export var sit_sound: AudioStream
+@export var stand_sound: AudioStream
+@export var seat_audio_volume_db: float = -12.0
 
 @export_group("Animacje i test")
 @export var default_idle_anim: String = "idle/mixamo_com"
@@ -125,6 +128,7 @@ var _saved_pos_before_sit: Vector3 = Vector3.ZERO
 var _current_seat: Node = null
 var _current_seat_point: Node3D = null
 var _sit_yaw_tween: Tween
+var _seat_audio: AudioStreamPlayer3D
 
 enum CameraMode { FPP, TPP, ORBIT }
 
@@ -1655,6 +1659,17 @@ func _setup_footstep_audio() -> void:
 		wood_step_stream = _create_wood_step_stream(0.070, 215.0, 160.0, 1337)
 	if carpet_step_stream == null:
 		carpet_step_stream = _create_carpet_step_stream(0.090, 2727)
+	if _seat_audio == null:
+		_seat_audio = AudioStreamPlayer3D.new()
+		_seat_audio.name = "SeatAudio"
+		_seat_audio.position = Vector3(0.0, 0.5, 0.0)
+		_seat_audio.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+		_seat_audio.bus = &"SFX"
+		add_child(_seat_audio)
+	if sit_sound == null:
+		sit_sound = _create_seat_sfx_stream(true)
+	if stand_sound == null:
+		stand_sound = _create_seat_sfx_stream(false)
 
 
 func _setup_foot_rays() -> void:
@@ -2376,6 +2391,7 @@ func enter_seat(seat: Node, seat_xform: Transform3D) -> void:
 	_notify_npc_go_to_seat()
 
 	if anim_player.has_animation("sit/sitting_enter"):
+		_play_seat_sound(true)
 		anim_player.play("sit/sitting_enter", 0.15)
 		await anim_player.animation_finished
 
@@ -2401,6 +2417,7 @@ func exit_seat() -> void:
 		_sit_yaw_tween = create_tween()
 		_sit_yaw_tween.tween_property(head, "rotation:y", 0.0, exit_dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if has_exit:
+		_play_seat_sound(false)
 		anim_player.play("sit/sitting_exit", 0.15)
 		await anim_player.animation_finished
 
@@ -2417,3 +2434,41 @@ func exit_seat() -> void:
 		head.rotation.y = 0.0
 	collision_shape.disabled = false
 	global_position = _saved_pos_before_sit
+
+
+func _play_seat_sound(is_sit: bool) -> void:
+	if _seat_audio == null:
+		return
+	var st: AudioStream = sit_sound if is_sit else stand_sound
+	if st == null:
+		return
+	_seat_audio.stream = st
+	_seat_audio.volume_db = seat_audio_volume_db
+	_seat_audio.pitch_scale = randf_range(0.95, 1.05)
+	_seat_audio.play()
+
+
+func _create_seat_sfx_stream(is_sit: bool) -> AudioStreamWAV:
+	# Lekki placeholder: miękki szelest materiału i stłumione stuknięcie krzesła.
+	var sample_rate := 44100
+	var duration := 0.28 if is_sit else 0.24
+	var count := int(sample_rate * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4411 if is_sit else 4422
+	var lp := 0.0
+	var phase := 0.0
+	var max_abs := 0.0001
+	for i in range(count):
+		var t := float(i) / float(sample_rate)
+		var norm_t := float(i) / float(count)
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.12)
+		var freq := lerpf(110.0, 62.0, norm_t) if is_sit else lerpf(78.0, 130.0, norm_t)
+		phase += TAU * freq / float(sample_rate)
+		var thump := sin(phase) * exp(-t * (14.0 if is_sit else 18.0)) * 0.55
+		var rustle := lp * pow(sin(PI * norm_t), 0.8) * 0.55
+		var val := thump + rustle
+		samples[i] = val
+		max_abs = maxf(max_abs, absf(val))
+	return _encode_mono_wav(samples, sample_rate, 0.8 / max_abs)

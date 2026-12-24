@@ -1,4 +1,4 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dtxrlxyxrb0g4"]
 
 [ext_resource type="Texture2D" uid="uid://bqy52tv85mf7q" path="res://Textures/wall/white_stucco_diff_1k.jpg" id="1_diff"]
 [ext_resource type="Texture2D" uid="uid://bwvkkasxix5x7" path="res://Textures/wall/white_stucco_nor_gl_1k.png" id="2_nor"]
@@ -7,6 +7,7 @@
 
 [resource]
 next_pass = ExtResource("4_outline")
+albedo_color = Color(0.7498779, 1, 0.93967766, 1)
 albedo_texture = ExtResource("1_diff")
 roughness_texture = ExtResource("3_rough")
 normal_enabled = true

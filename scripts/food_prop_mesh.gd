@@ -43,11 +43,15 @@ static var _combined_mesh_cache: Dictionary = {}
 
 @export var prompt_text: String = "Zjedz"
 @export var item_id: String = ""
+@export var eat_sound: AudioStream
+@export var eat_volume_db: float = -10.0
 
 var _rebuild_queued: bool = false
 var _is_eaten: bool = false
 var _interact_body: StaticBody3D
 var _interact_shape: CollisionShape3D
+var _eat_audio: AudioStreamPlayer3D
+var _eat_fallback_stream: AudioStreamWAV
 
 
 func _init() -> void:
@@ -63,6 +67,7 @@ func _ready() -> void:
 	add_to_group(&"food_props")
 	_build_meal_mesh(true)
 	_setup_interact_collider()
+	_setup_eat_audio()
 	apply_eaten_state()
 
 
@@ -71,12 +76,66 @@ func get_item_id() -> String:
 
 
 func interact(_caller: Node = null) -> void:
-	if _is_eaten:
+	if _is_eaten or Engine.is_editor_hint():
 		return
 	_is_eaten = true
+	_play_eat_sound()
 	if SaveManager:
 		SaveManager.mark_item_collected(get_item_id())
 	apply_eaten_state()
+
+
+func _setup_eat_audio() -> void:
+	if _eat_audio != null:
+		return
+	_eat_audio = AudioStreamPlayer3D.new()
+	_eat_audio.name = "EatAudio"
+	_eat_audio.bus = &"SFX"
+	_eat_audio.volume_db = eat_volume_db
+	add_child(_eat_audio)
+	if eat_sound == null:
+		_eat_fallback_stream = _create_eat_sfx_stream()
+
+
+func _play_eat_sound() -> void:
+	if _eat_audio == null:
+		return
+	var st: AudioStream = eat_sound if eat_sound != null else _eat_fallback_stream
+	if st == null:
+		return
+	_eat_audio.stream = st
+	_eat_audio.volume_db = eat_volume_db
+	_eat_audio.pitch_scale = randf_range(0.95, 1.06)
+	_eat_audio.play()
+
+
+func _create_eat_sfx_stream() -> AudioStreamWAV:
+	# Krótki placeholder: delikatny chrup/odłożenie na talerz ceramiczny.
+	var sample_rate := 44100
+	var duration := 0.22
+	var count := int(sample_rate * duration)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9103
+	var lp := 0.0
+	for i in range(count):
+		var t := float(i) / float(sample_rate)
+		var norm_t := float(i) / float(count)
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.25)
+		var crunch := lp * exp(-t * 28.0) * 0.45
+		var clink_t := maxf(t - 0.11, 0.0)
+		var clink := (sin(TAU * 1850.0 * clink_t) * 0.35 + sin(TAU * 2760.0 * clink_t) * 0.18) * exp(-clink_t * 52.0) if t >= 0.11 else 0.0
+		var fade := minf(norm_t * 40.0, 1.0) * minf((1.0 - norm_t) * 20.0, 1.0)
+		var s := clampf((crunch + clink) * fade * 0.85, -1.0, 1.0)
+		data.encode_s16(i * 2, clampi(int(round(s * 32767.0)), -32768, 32767))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	wav.data = data
+	return wav
 
 
 func apply_eaten_state() -> void:
