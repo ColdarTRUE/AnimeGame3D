@@ -381,6 +381,40 @@ theme_override_font_sizes/font_size = 15
 text = "0.0025"
 horizontal_alignment = 2
 
+[node name="Debug" type="MarginContainer" parent="SettingsPanel/Margin/VBox/Tabs" unique_id=1897000147]
+visible = false
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 12
+metadata/_tab_index = 2
+
+[node name="VBox" type="VBoxContainer" parent="SettingsPanel/Margin/VBox/Tabs/Debug" unique_id=1897000148]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ShowDebugInfoCheckBox" type="CheckBox" parent="SettingsPanel/Margin/VBox/Tabs/Debug/VBox" unique_id=1897000149]
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.92, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 16
+button_pressed = true
+text = "Pokaż dotychczasowe informacje debugowe"
+
+[node name="ShowCameraAngleCheckBox" type="CheckBox" parent="SettingsPanel/Margin/VBox/Tabs/Debug/VBox" unique_id=1897000150]
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(0.85, 0.92, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "Pokaż kąt patrzenia kamery"
+
 [node name="BackBtn" type="Button" parent="SettingsPanel/Margin/VBox" unique_id=1897000138]
 layout_mode = 2
 focus_mode = 0

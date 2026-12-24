@@ -11,7 +11,7 @@ extends CharacterBody3D
 
 @export_group("Kamera")
 @export var mouse_sensitivity: float = 0.0025
-@export var min_pitch_deg: float = -85.0
+@export var min_pitch_deg: float = -80.0
 @export var max_pitch_deg: float = 85.0
 @export var min_zoom: float = 1.2
 @export var max_zoom: float = 5.0
@@ -107,12 +107,23 @@ extends CharacterBody3D
 @export var crouch_height: float = 1.15
 @export var standing_head_y: float = 1.55
 @export var crouch_head_y: float = 0.98
+@export var sit_head_offset_y: float = 0.14
+## Przesunięcie Z węzła Head względem kości Head podczas siedzenia (-Z = do stołu, +Z = do oparcia).
+@export var sit_head_offset_z: float = -0.08
+@export var sit_max_yaw_deg: float = 75.0
+@export var sit_min_pitch_center_deg: float = -75.0
+@export var sit_min_pitch_side_deg: float = -55.0
 
 var is_crouching: bool = false
 var is_sitting: bool = false
 var is_sit_transitioning: bool = false
+var _is_sit_exiting: bool = false
+var _track_sit_head_bone: bool = false
+var _sit_head_blend: float = 0.0
+var _sit_head_start_pos: Vector3 = Vector3.ZERO
 var _saved_pos_before_sit: Vector3 = Vector3.ZERO
 var _current_seat: Node = null
+var _sit_yaw_tween: Tween
 
 enum CameraMode { FPP, TPP, ORBIT }
 
@@ -147,6 +158,8 @@ enum CameraMode { FPP, TPP, ORBIT }
 @onready var anim_test_label: Label = get_node_or_null("AnimTestHUD/AnimTestLabel") as Label
 @onready var foot_status_row: Control = get_node_or_null("AnimTestHUD/FootStatusRow") as Control
 @onready var foot_status_label: Label = get_node_or_null("AnimTestHUD/FootStatusRow/FootStatusLabel") as Label
+@onready var debug_angle_hud: CanvasLayer = get_node_or_null("DebugHUD") as CanvasLayer
+@onready var camera_angle_label: Label = get_node_or_null("DebugHUD/CameraAngleLabel") as Label
 @onready var interact_ray: RayCast3D = get_node_or_null("Head/Camera3D/InteractRayCast") as RayCast3D
 @onready var crosshair_dot: Control = get_node_or_null("InteractHUD/CrosshairDot") as Control
 @onready var interact_prompt_box: Control = get_node_or_null("InteractHUD/InteractPromptBox") as Control
@@ -912,10 +925,14 @@ func _reset_standing_state() -> void:
 
 func _respawn_player() -> void:
 	_kill_ragdoll_tween()
+	_kill_sit_yaw_tween()
 	_hide_blood_puddle()
 	_set_desaturation(0.0)
 	is_sitting = false
 	is_sit_transitioning = false
+	_is_sit_exiting = false
+	_track_sit_head_bone = false
+	_sit_head_blend = 0.0
 	_current_seat = null
 	collision_shape.disabled = false
 
@@ -1273,13 +1290,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Obrót kamery myszą
 	if not is_dead and event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		var sens := mouse_sensitivity * (zoom_mouse_sensitivity_scale if _is_fov_zooming() else 1.0)
-		if _camera_mode == CameraMode.ORBIT or is_sitting or is_sit_transitioning:
-			head.rotation.y -= event.relative.x * sens
+		var is_sit_active := is_sitting or is_sit_transitioning
+		if _camera_mode == CameraMode.ORBIT or is_sit_active:
+			if not _is_sit_exiting:
+				head.rotation.y -= event.relative.x * sens
+				if is_sit_active:
+					var max_yaw := deg_to_rad(sit_max_yaw_deg)
+					head.rotation.y = clamp(head.rotation.y, -max_yaw, max_yaw)
 		else:
 			rotate_y(-event.relative.x * sens)
+		var effective_min_pitch_deg := min_pitch_deg
+		if is_sit_active:
+			var yaw_deg := absf(rad_to_deg(head.rotation.y))
+			var t := 0.0 if sit_max_yaw_deg <= 0.0 else clampf(yaw_deg / sit_max_yaw_deg, 0.0, 1.0)
+			effective_min_pitch_deg = lerpf(sit_min_pitch_center_deg, sit_min_pitch_side_deg, t)
 		head.rotation.x = clamp(
 			head.rotation.x - event.relative.y * sens,
-			deg_to_rad(min_pitch_deg),
+			deg_to_rad(effective_min_pitch_deg),
 			deg_to_rad(max_pitch_deg)
 		)
 
@@ -1339,22 +1366,53 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if is_sitting:
+		_update_sit_head_tracking(delta)
+		_update_camera_fov(delta)
+		_update_debug_angle_label()
 		if not is_sit_transitioning and (Input.is_action_just_pressed("crouch") or Input.is_action_just_pressed("ui_cancel")):
 			if _current_seat != null:
 				_current_seat.call("interact", self)
+		if interact_prompt_label:
+			var show_stand := (not is_sit_transitioning and _camera_mode == CameraMode.FPP and _current_seat != null and not ui_locked and not dialogue_locked and not _is_dialogue_open())
+			if show_stand:
+				var raw_stand: Variant = _current_seat.get("stand_prompt_text")
+				var stand_txt := "Wstań" if (raw_stand == null or str(raw_stand) == "") else str(raw_stand)
+				var formatted := stand_txt if interact_prompt_box != null else ("[E] %s" % stand_txt)
+				if interact_prompt_label.text != formatted:
+					interact_prompt_label.text = formatted
+			_set_interact_prompt_visible(show_stand)
 		return
 
 	if Input.is_action_just_pressed("crouch"):
 		is_crouching = not is_crouching
 
 	var target_head_y: float = crouch_head_y if is_crouching else standing_head_y
-	head.position.y = lerp(head.position.y, target_head_y, delta * 10.0)
+	var head_lerp := clampf(delta * 10.0, 0.0, 1.0)
+	head.position.x = lerp(head.position.x, _head_base_pos.x, head_lerp)
+	head.position.y = lerp(head.position.y, target_head_y, head_lerp)
+	head.position.z = lerp(head.position.z, _head_base_pos.z, head_lerp)
 
 	var capsule := collision_shape.shape as CapsuleShape3D
 	if capsule:
 		var target_h: float = crouch_height if is_crouching else standing_height
 		capsule.height = lerp(capsule.height, target_h, delta * 10.0)
 		collision_shape.position.y = capsule.height * 0.5
+	_update_camera_fov(delta)
+	if is_dead:
+		_update_death_camera(delta)
+	elif _is_waking_intro:
+		_update_wake_camera(delta)
+	elif fpp_camera and _camera_mode == CameraMode.FPP:
+		var bob_smooth := 16.0 if _target_bob_offset != Vector3.ZERO else bob_return_smooth
+		_bob_offset = _bob_offset.lerp(_target_bob_offset, clampf(bob_smooth * delta, 0.0, 1.0))
+		_run_cam_z_offset = lerpf(_run_cam_z_offset, _target_run_cam_z, clampf(10.0 * delta, 0.0, 1.0))
+		fpp_camera.position = _fpp_camera_base_pos + Vector3(_bob_offset.x, _bob_offset.y, _run_cam_z_offset)
+	_update_interaction_detection()
+	_update_anim_test_label()
+	_update_debug_angle_label()
+
+
+func _update_camera_fov(delta: float) -> void:
 	var zooming_fov := _is_fov_zooming()
 	var fov_weight := clampf(fov_zoom_smooth * delta, 0.0, 1.0)
 	if fpp_camera:
@@ -1369,17 +1427,15 @@ func _process(delta: float) -> void:
 			_target_zoom,
 			clampf(zoom_smooth * delta, 0.0, 1.0)
 		)
-	if is_dead:
-		_update_death_camera(delta)
-	elif _is_waking_intro:
-		_update_wake_camera(delta)
-	elif fpp_camera and _camera_mode == CameraMode.FPP:
-		var bob_smooth := 16.0 if _target_bob_offset != Vector3.ZERO else bob_return_smooth
-		_bob_offset = _bob_offset.lerp(_target_bob_offset, clampf(bob_smooth * delta, 0.0, 1.0))
-		_run_cam_z_offset = lerpf(_run_cam_z_offset, _target_run_cam_z, clampf(10.0 * delta, 0.0, 1.0))
-		fpp_camera.position = _fpp_camera_base_pos + Vector3(_bob_offset.x, _bob_offset.y, _run_cam_z_offset)
-	_update_interaction_detection()
-	_update_anim_test_label()
+
+
+func _update_debug_angle_label() -> void:
+	if debug_angle_hud == null or not debug_angle_hud.visible or camera_angle_label == null or head == null:
+		return
+	camera_angle_label.text = "Kamera Head | Pitch: %+.1f° | Yaw: %+.1f°" % [
+		rad_to_deg(head.rotation.x),
+		rad_to_deg(head.rotation.y)
+	]
 
 
 func _physics_process(delta: float) -> void:
@@ -1643,7 +1699,8 @@ func _update_interaction_detection() -> void:
 
 	if interact_prompt_label:
 		if detected != null:
-			var p_text := str(detected.get("prompt_text"))
+			var raw_prompt: Variant = detected.get("prompt_text")
+			var p_text := "" if raw_prompt == null else str(raw_prompt)
 			if p_text == "":
 				p_text = "Zbadaj"
 			var formatted := p_text if interact_prompt_box != null else ("[E] %s" % p_text)
@@ -2126,14 +2183,41 @@ func _find_pushable_door(collider: Object) -> Node:
 
 
 
+func _update_sit_head_tracking(delta: float) -> void:
+	if not _track_sit_head_bone or head == null or skeleton == null or _head_bone_idx < 0:
+		return
+	var bone_local := to_local(skeleton.to_global(skeleton.get_bone_global_pose(_head_bone_idx).origin))
+	var target_pos := Vector3(
+		bone_local.x,
+		bone_local.y + sit_head_offset_y,
+		bone_local.z + sit_head_offset_z
+	)
+	if _sit_head_blend < 1.0:
+		_sit_head_blend = minf(_sit_head_blend + delta / 0.18, 1.0)
+		head.position = _sit_head_start_pos.lerp(target_pos, smoothstep(0.0, 1.0, _sit_head_blend))
+	else:
+		head.position = target_pos
+
+
+func _kill_sit_yaw_tween() -> void:
+	if _sit_yaw_tween and _sit_yaw_tween.is_valid():
+		_sit_yaw_tween.kill()
+	_sit_yaw_tween = null
+
+
 func enter_seat(seat: Node, seat_xform: Transform3D) -> void:
 	if is_sitting or is_sit_transitioning:
 		return
+	_kill_sit_yaw_tween()
 	is_sitting = true
 	is_sit_transitioning = true
+	_is_sit_exiting = false
 	is_crouching = false
 	_current_seat = seat
 	_saved_pos_before_sit = global_position
+	_sit_head_start_pos = head.position if head else _head_base_pos
+	_sit_head_blend = 0.0
+	_track_sit_head_bone = true
 	velocity = Vector3.ZERO
 	collision_shape.disabled = true
 	global_position = seat_xform.origin
@@ -2143,7 +2227,9 @@ func enter_seat(seat: Node, seat_xform: Transform3D) -> void:
 		anim_player.play("sit/sitting_enter", 0.15)
 		await anim_player.animation_finished
 
-	if is_sitting and anim_player.has_animation("sit/sitting_idle"):
+	if not is_sitting:
+		return
+	if anim_player.has_animation("sit/sitting_idle"):
 		anim_player.play("sit/sitting_idle", 0.2)
 	is_sit_transitioning = false
 
@@ -2152,13 +2238,28 @@ func exit_seat() -> void:
 	if not is_sitting or is_sit_transitioning:
 		return
 	is_sit_transitioning = true
+	_is_sit_exiting = true
 
-	if anim_player.has_animation("sit/sitting_exit"):
+	var has_exit := anim_player.has_animation("sit/sitting_exit")
+	if head:
+		_kill_sit_yaw_tween()
+		head.rotation.y = wrapf(head.rotation.y, -PI, PI)
+		var exit_dur := maxf(anim_player.get_animation("sit/sitting_exit").length if has_exit else 0.5, 0.05)
+		_sit_yaw_tween = create_tween()
+		_sit_yaw_tween.tween_property(head, "rotation:y", 0.0, exit_dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if has_exit:
 		anim_player.play("sit/sitting_exit", 0.15)
 		await anim_player.animation_finished
 
+	if not is_sitting:
+		return
+	_track_sit_head_bone = false
+	_sit_head_blend = 0.0
 	is_sitting = false
 	is_sit_transitioning = false
+	_is_sit_exiting = false
 	_current_seat = null
+	if head:
+		head.rotation.y = 0.0
 	collision_shape.disabled = false
 	global_position = _saved_pos_before_sit

@@ -29,6 +29,8 @@ const NOT_READY_MSG: String = "System zapisu nie jest jeszcze gotowy"
 @onready var sfx_value: Label = $SettingsPanel/Margin/VBox/Tabs/Dźwięk/VBox/SfxRow/SfxValue
 @onready var sensitivity_slider: HSlider = $SettingsPanel/Margin/VBox/Tabs/Rozgrywka/VBox/SensRow/SensitivitySlider
 @onready var sensitivity_value: Label = $SettingsPanel/Margin/VBox/Tabs/Rozgrywka/VBox/SensRow/SensitivityValue
+@onready var show_debug_info_checkbox: CheckBox = $SettingsPanel/Margin/VBox/Tabs/Debug/VBox/ShowDebugInfoCheckBox
+@onready var show_camera_angle_checkbox: CheckBox = $SettingsPanel/Margin/VBox/Tabs/Debug/VBox/ShowCameraAngleCheckBox
 @onready var back_btn: Button = $SettingsPanel/Margin/VBox/BackBtn
 
 @onready var confirm_yes_btn: Button = $ConfirmQuitPanel/Margin/VBox/ButtonRow/YesBtn
@@ -44,6 +46,9 @@ var _wardrobe_hud: Node
 var _talk_area: Node
 var _ui_layer: Node
 var _interact_hud: CanvasLayer
+var _anim_test_hud: CanvasLayer
+var _debug_angle_hud: CanvasLayer
+var _time_of_day_row: Control
 var _npc_prompt_label: Control
 
 
@@ -67,6 +72,8 @@ func _ready() -> void:
 	music_slider.value_changed.connect(_on_bus_slider_changed.bind(&"Music", music_value))
 	sfx_slider.value_changed.connect(_on_bus_slider_changed.bind(&"SFX", sfx_value))
 	sensitivity_slider.value_changed.connect(_on_sensitivity_changed)
+	show_debug_info_checkbox.toggled.connect(_on_show_debug_info_toggled)
+	show_camera_angle_checkbox.toggled.connect(_on_show_camera_angle_toggled)
 
 	_sync_controls_from_state()
 
@@ -153,6 +160,11 @@ func _resolve_scene_refs() -> void:
 			_player = scene_root.find_child("Player", true, false)
 	if _player and is_instance_valid(_player) and (_interact_hud == null or not is_instance_valid(_interact_hud)):
 		_interact_hud = _player.get_node_or_null("InteractHUD") as CanvasLayer
+	if _player and is_instance_valid(_player):
+		if _anim_test_hud == null or not is_instance_valid(_anim_test_hud):
+			_anim_test_hud = _player.get_node_or_null("AnimTestHUD") as CanvasLayer
+		if _debug_angle_hud == null or not is_instance_valid(_debug_angle_hud):
+			_debug_angle_hud = _player.get_node_or_null("DebugHUD") as CanvasLayer
 
 	if (_wardrobe_hud == null or not is_instance_valid(_wardrobe_hud)):
 		if wardrobe_hud_path != NodePath():
@@ -175,6 +187,8 @@ func _resolve_scene_refs() -> void:
 		_npc_prompt_label = _ui_layer.get_node_or_null("PromptBar") as Control
 		if _npc_prompt_label == null:
 			_npc_prompt_label = _ui_layer.get_node_or_null("PromptLabel") as Control
+	if _ui_layer and is_instance_valid(_ui_layer) and (_time_of_day_row == null or not is_instance_valid(_time_of_day_row)):
+		_time_of_day_row = _ui_layer.get_node_or_null("TimeOfDayRow") as Control
 
 
 func _set_gameplay_hud_visible(show_hud: bool) -> void:
@@ -213,6 +227,10 @@ func _sync_controls_from_state() -> void:
 		var sens := float(_player.get("mouse_sensitivity"))
 		sensitivity_slider.value = clampf(sens, sensitivity_slider.min_value, sensitivity_slider.max_value)
 	_update_sensitivity_label(sensitivity_slider.value)
+	if _anim_test_hud and is_instance_valid(_anim_test_hud):
+		show_debug_info_checkbox.button_pressed = _anim_test_hud.visible
+	if _debug_angle_hud and is_instance_valid(_debug_angle_hud):
+		show_camera_angle_checkbox.button_pressed = _debug_angle_hud.visible
 	_syncing_ui = false
 
 
@@ -248,6 +266,26 @@ func _on_sensitivity_changed(val: float) -> void:
 	_resolve_scene_refs()
 	if _player and is_instance_valid(_player):
 		_player.set("mouse_sensitivity", val)
+
+
+func _on_show_debug_info_toggled(enabled: bool) -> void:
+	if _syncing_ui:
+		return
+	_play_click()
+	_resolve_scene_refs()
+	if _anim_test_hud and is_instance_valid(_anim_test_hud):
+		_anim_test_hud.visible = enabled
+	if _time_of_day_row and is_instance_valid(_time_of_day_row):
+		_time_of_day_row.visible = enabled
+
+
+func _on_show_camera_angle_toggled(enabled: bool) -> void:
+	if _syncing_ui:
+		return
+	_play_click()
+	_resolve_scene_refs()
+	if _debug_angle_hud and is_instance_valid(_debug_angle_hud):
+		_debug_angle_hud.visible = enabled
 
 
 func _update_percent_label(lbl: Label, linear_val: float) -> void:

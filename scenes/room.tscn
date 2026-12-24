@@ -684,7 +684,7 @@ _surfaces = [{
 }]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_dynfe"]
-size = Vector3(1, 1.5, 1)
+size = Vector3(0.5, 1.8, 0.5)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shower_glass"]
 transparency = 1

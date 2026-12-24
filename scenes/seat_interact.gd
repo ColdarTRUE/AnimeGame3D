@@ -1,5 +1,7 @@
 extends Area3D
 
+@export var prompt_text: String = "Usiądź"
+@export var stand_prompt_text: String = "Wstań"
 @export var seat_point_path: NodePath = "../SeatPoint_North"
 var _player_in_range: Node = null
 var _seat_point: Node3D = null
