@@ -686,6 +686,9 @@ _surfaces = [{
 [sub_resource type="BoxShape3D" id="BoxShape3D_dynfe"]
 size = Vector3(0.5, 1.8, 0.5)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_shower_ramp"]
+size = Vector3(0.8, 0.04, 0.3544)
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shower_glass"]
 transparency = 1
 albedo_color = Color(0.72, 0.88, 0.96, 0.28)
@@ -3431,6 +3434,12 @@ use_collision = true
 size = Vector3(1.35, 0.1, 1.15)
 material = SubResource("StandardMaterial3D_porcelain")
 
+[node name="ShowerEntryRamp" type="StaticBody3D" parent="PolygonRoom/BathroomFurniture/ShowerCabin" unique_id=1898700012]
+transform = Transform3D(1, 0, 0, 0, 0.959366, -0.282166, 0, 0.282166, 0.959366, 3.6, 0.0308127, -8.20564)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PolygonRoom/BathroomFurniture/ShowerCabin/ShowerEntryRamp" unique_id=1898700013]
+shape = SubResource("BoxShape3D_shower_ramp")
+
 [node name="Glass_East" type="CSGBox3D" parent="PolygonRoom/BathroomFurniture/ShowerCabin" unique_id=1898200523]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.53, 1.08, -8.925)
 cast_shadow = 0
@@ -4192,6 +4201,9 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6.8, 0, -4.85)
 [node name="Wander_Salon" type="Marker3D" parent="WanderPoints" unique_id=1898700005 groups=["npc_wander_points"]]
 transform = Transform3D(0.303204, 0, -0.952926, 0, 1, 0, 0.952926, 0, 0.303204, -5.2, 0, 0.5)
 
+[node name="Wander_SalonWindow" type="Marker3D" parent="WanderPoints" unique_id=838212572 groups=["npc_wander_points"]]
+transform = Transform3D(-4.37114e-08, 0, 1.0000002, 0, 1, 0, -1.0000002, 0, -4.37114e-08, -10.575079, 0, 0.5)
+
 [node name="Wander_Lamp" type="Marker3D" parent="WanderPoints" unique_id=1898700006 groups=["npc_wander_points"]]
 transform = Transform3D(0.715376, 0, 0.69874, 0, 1, 0, -0.69874, 0, 0.715376, -7.3, 0, -1.65)
 
@@ -4205,7 +4217,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -8, 0, -8.35)
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.45, 0, -8.1)
 
 [node name="Wander_BathroomShower" type="Marker3D" parent="WanderPoints" unique_id=1898700010 groups=["npc_wander_points"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.65, 0.1, -8.9)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.6, 0.1, -9.29126)
 
 [node name="Wander_CorridorBath" type="Marker3D" parent="WanderPoints" unique_id=1898700011 groups=["npc_wander_points"]]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.15, 0, -5.4)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.6623096, 0, -5.4)

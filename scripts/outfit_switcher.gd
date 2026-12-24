@@ -161,6 +161,11 @@ const _VRM_TO_HUMANOID_BONE_MAP: Dictionary = {
 @export var wander_wait_max: float = 5.0
 @export_range(0.3, 1.0, 0.02) var wander_speed_scale: float = 0.68
 @export var wander_radius: float = 2.6
+@export var auto_bathroom_towel: bool = true
+
+var _in_bathroom_towel_mode: bool = false
+var _outfit_before_bathroom: int = -1
+var _bathroom_outfit_cooldown: float = 0.0
 
 var _wander_origin: Vector3 = Vector3.ZERO
 var _wander_timer: float = 8.0
@@ -791,6 +796,7 @@ func apply_saved_state(pos: Vector3, yaw: float, follow: bool) -> void:
 	_recent_wander_markers.clear()
 	_last_wander_zone = ""
 	_same_zone_streak = 0
+	_bathroom_outfit_cooldown = 0.0
 	is_sitting = false
 	_is_sit_transitioning = false
 	is_walking_to_seat = false
@@ -966,6 +972,7 @@ func _physics_process(delta: float) -> void:
 
 	var wish_vel := Vector3.ZERO
 	var my_pos := _collision_body.global_position
+	_update_bathroom_outfit(my_pos, delta)
 	var can_wander := (
 		wander_enabled
 		and not is_following
@@ -1117,7 +1124,9 @@ func _physics_process(delta: float) -> void:
 						_reset_avoidance_state()
 				if _is_wandering:
 					_is_follow_moving = true
-					var w_dir := _compute_avoidance_direction(my_pos, to_w_xz / dist_w, dist_w, delta)
+					var w_desired := to_w_xz / dist_w
+					# Blisko celu (np. wąskie wejście pod prysznic) idź prosto, gdy środek jest wolny.
+					var w_dir := w_desired if (dist_w < 1.4 and _probe_obstacle_distance(my_pos, w_desired, dist_w, 0.12) >= dist_w - 0.15) else _compute_avoidance_direction(my_pos, w_desired, dist_w, delta)
 					wish_vel = w_dir * (follow_walk_speed * wander_speed_scale)
 		else:
 			_is_follow_moving = false
@@ -1357,7 +1366,7 @@ func _compute_avoidance_direction(origin: Vector3, desired_dir: Vector3, dist_to
 			steer_goal = _unstuck_dir
 	else:
 		var probe_len := minf(avoidance_probe_distance, maxf(dist_to_target - 0.15, 0.55))
-		var d_fwd := _probe_obstacle_distance(origin, desired_dir, probe_len, 0.21)
+		var d_fwd := _probe_obstacle_distance(origin, desired_dir, probe_len, 0.16)
 		if d_fwd >= probe_len - 0.02:
 			_avoid_commit_timer = maxf(_avoid_commit_timer - delta, 0.0)
 			if _avoid_commit_timer <= 0.0:
@@ -1591,15 +1600,54 @@ func _find_pushable_door(collider: Object) -> Node:
 	return null
 
 
+func _get_towel_outfit_index() -> int:
+	for i in range(outfits.size()):
+		if outfits[i] != null and String(outfits[i].name) == "Body_BathTowelColored":
+			return i
+	return -1
+
+
+func _update_bathroom_outfit(pos: Vector3, delta: float) -> void:
+	if not auto_bathroom_towel:
+		return
+	if _bathroom_outfit_cooldown > 0.0:
+		_bathroom_outfit_cooldown = maxf(_bathroom_outfit_cooldown - delta, 0.0)
+		return
+	var towel_idx := _get_towel_outfit_index()
+	if towel_idx < 0:
+		return
+	# Histereza na progu Door_PolygonRoom (x = 3.10): wejście >= 3.45, wyjście <= 3.05.
+	if not _in_bathroom_towel_mode:
+		var entered_bath := pos.x >= 3.45 and pos.x <= 8.45 and pos.z >= -9.55 and pos.z <= -3.65
+		if entered_bath and current_index != towel_idx:
+			_outfit_before_bathroom = current_index
+			_in_bathroom_towel_mode = true
+			_bathroom_outfit_cooldown = 0.6
+			_apply_outfit(towel_idx, true)
+	else:
+		var exited_bath := pos.x <= 3.05 or pos.x > 8.6 or pos.z < -9.7 or pos.z > -3.5
+		if exited_bath:
+			var restore_idx := _outfit_before_bathroom
+			_in_bathroom_towel_mode = false
+			_outfit_before_bathroom = -1
+			_bathroom_outfit_cooldown = 0.6
+			if restore_idx >= 0 and restore_idx < outfits.size():
+				_apply_outfit(restore_idx, true)
+
+
 func next_outfit() -> void:
 	if outfits.is_empty():
 		return
+	_in_bathroom_towel_mode = false
+	_outfit_before_bathroom = -1
 	_apply_outfit((current_index + 1) % outfits.size(), true)
 
 
 func select_outfit(target_idx: int) -> void:
 	if outfits.is_empty():
 		return
+	_in_bathroom_towel_mode = false
+	_outfit_before_bathroom = -1
 	_apply_outfit(target_idx, true)
 
 
