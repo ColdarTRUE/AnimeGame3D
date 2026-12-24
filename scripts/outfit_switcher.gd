@@ -171,7 +171,7 @@ const _VRM_TO_HUMANOID_BONE_MAP: Dictionary = {
 @export var npc_metal_step_stream: AudioStream
 @export var npc_step_volume_db: float = -16.0
 @export var shower_stream: AudioStream
-@export var shower_volume_db: float = -14.0
+@export var shower_volume_db: float = -18.0
 
 var _in_bathroom_towel_mode: bool = false
 var _outfit_before_bathroom: int = -1
@@ -182,7 +182,10 @@ var _npc_step_timer: float = 0.0
 var _shower_audio: AudioStreamPlayer3D
 var _shower_water: GPUParticles3D
 var _shower_mist: GPUParticles3D
-var _shower_active: bool = false
+var _shower_interact_area: Node
+var player_shower_on: bool = false
+var _npc_in_shower: bool = false
+var shower_active: bool = false
 var _shower_fade_tween: Tween
 
 var _wander_origin: Vector3 = Vector3.ZERO
@@ -808,7 +811,7 @@ func _stand_up_from_seat() -> void:
 	_play_npc_idle_if_appropriate()
 
 
-func apply_saved_state(pos: Vector3, yaw: float, follow: bool) -> void:
+func apply_saved_state(pos: Vector3, yaw: float, follow: bool, saved_shower_on: bool = false) -> void:
 	_kill_sit_stand_delay_tween()
 	_kill_seat_snap_tween()
 	_cancel_wander()
@@ -817,7 +820,10 @@ func apply_saved_state(pos: Vector3, yaw: float, follow: bool) -> void:
 	_same_zone_streak = 0
 	_bathroom_outfit_cooldown = 0.0
 	_npc_step_timer = 0.0
-	_set_shower_active(false, true)
+	player_shower_on = saved_shower_on
+	_npc_in_shower = pos.y < 2.8 and pos.x >= 3.0 and pos.x <= 4.4 and pos.z <= -8.35 and pos.z >= -9.65
+	_sync_shower_prompt()
+	_refresh_shower_state(true)
 	is_sitting = false
 	_is_sit_transitioning = false
 	is_walking_to_seat = false
@@ -1653,9 +1659,11 @@ func _setup_npc_footstep_and_shower_audio() -> void:
 		_shower_audio.name = "ShowerAudio"
 		_shower_audio.top_level = true
 		_shower_audio.bus = &"SFX"
-		_shower_audio.unit_size = 2.5
+		_shower_audio.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		_shower_audio.unit_size = 2.0
 		_shower_audio.max_distance = 10.0
 		add_child(_shower_audio)
+	_shower_audio.max_db = shower_volume_db
 	_shower_audio.global_position = Vector3(3.85, 1.8, -9.16)
 	_shower_audio.volume_db = -45.0
 	if shower_stream == null:
@@ -1665,10 +1673,12 @@ func _setup_npc_footstep_and_shower_audio() -> void:
 	if scene_root != null:
 		_shower_water = scene_root.find_child("ShowerWater", true, false) as GPUParticles3D
 		_shower_mist = scene_root.find_child("ShowerMist", true, false) as GPUParticles3D
+		_shower_interact_area = scene_root.find_child("ShowerInteractArea", true, false)
 		if _shower_water != null:
 			_shower_water.emitting = false
 		if _shower_mist != null:
 			_shower_mist.emitting = false
+	_sync_shower_prompt()
 
 
 func _update_npc_footstep_audio(horiz_speed: float, delta: float) -> void:
@@ -1712,16 +1722,43 @@ func _play_npc_footstep() -> void:
 	_npc_footstep_audio.play()
 
 
+func set_player_shower_on(on: bool) -> void:
+	player_shower_on = on
+	_sync_shower_prompt()
+	_refresh_shower_state(false)
+
+
+func _sync_shower_prompt() -> void:
+	if _shower_interact_area == null or not is_instance_valid(_shower_interact_area):
+		var sr := get_tree().current_scene if get_tree() else null
+		if sr != null:
+			_shower_interact_area = sr.find_child("ShowerInteractArea", true, false)
+	if _shower_interact_area != null:
+		_shower_interact_area.set("prompt_text", "Wyłącz prysznic" if player_shower_on else "Włącz prysznic")
+
+
+func _refresh_shower_state(immediate: bool) -> void:
+	var should_run := player_shower_on or _npc_in_shower
+	if should_run != shower_active or immediate:
+		_set_shower_active(should_run, immediate)
+
+
 func _update_shower_audio(pos: Vector3) -> void:
 	if _shower_audio == null:
 		return
-	var in_shower := pos.x >= 3.0 and pos.x <= 4.4 and pos.z <= -8.35 and pos.z >= -9.65
-	if in_shower != _shower_active:
-		_set_shower_active(in_shower, false)
+	var in_shower := pos.y < 2.8 and pos.x >= 3.0 and pos.x <= 4.4 and pos.z <= -8.35 and pos.z >= -9.65
+	if in_shower != _npc_in_shower:
+		var was_in := _npc_in_shower
+		_npc_in_shower = in_shower
+		# Po zakończeniu kąpieli przez Magician resetujemy też ręczny włącznik gracza.
+		if was_in and not in_shower:
+			player_shower_on = false
+			_sync_shower_prompt()
+		_refresh_shower_state(false)
 
 
 func _set_shower_active(active: bool, immediate: bool) -> void:
-	_shower_active = active
+	shower_active = active
 	if _shower_water == null or not is_instance_valid(_shower_water) or _shower_mist == null or not is_instance_valid(_shower_mist):
 		var sr := get_tree().current_scene if get_tree() else null
 		if sr != null:
@@ -1819,14 +1856,14 @@ func _update_bathroom_outfit(pos: Vector3, delta: float) -> void:
 		return
 	# Histereza na progu Door_PolygonRoom (x = 3.10): wejście >= 3.45, wyjście <= 3.05.
 	if not _in_bathroom_towel_mode:
-		var entered_bath := pos.x >= 3.45 and pos.x <= 8.45 and pos.z >= -9.55 and pos.z <= -3.65
+		var entered_bath := pos.y < 2.8 and pos.x >= 3.45 and pos.x <= 8.45 and pos.z >= -9.55 and pos.z <= -3.65
 		if entered_bath and current_index != towel_idx:
 			_outfit_before_bathroom = current_index
 			_in_bathroom_towel_mode = true
 			_bathroom_outfit_cooldown = 0.6
 			_apply_outfit(towel_idx, true)
 	else:
-		var exited_bath := pos.x <= 3.05 or pos.x > 8.6 or pos.z < -9.7 or pos.z > -3.5
+		var exited_bath := pos.y >= 2.8 or pos.x <= 3.05 or pos.x > 8.6 or pos.z < -9.7 or pos.z > -3.5
 		if exited_bath:
 			var restore_idx := _outfit_before_bathroom
 			_in_bathroom_towel_mode = false

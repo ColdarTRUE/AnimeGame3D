@@ -83,6 +83,7 @@ extends CharacterBody3D
 @export_node_path("AudioStreamPlayer") var room_ambient_player_path: NodePath
 @export_range(0.0, 1.0, 0.05) var death_blood_amount: float = 0.68
 @export var blood_test_key: Key = KEY_B
+@export var shower_blood_wash_rate: float = 0.16
 
 @export_group("Kałuża krwi przy śmierci")
 @export var blood_puddle_texture: Texture2D
@@ -1447,6 +1448,7 @@ func _process(delta: float) -> void:
 		_run_cam_z_offset = lerpf(_run_cam_z_offset, _target_run_cam_z, clampf(10.0 * delta, 0.0, 1.0))
 		fpp_camera.position = _fpp_camera_base_pos + Vector3(_bob_offset.x, _bob_offset.y, _run_cam_z_offset)
 	_update_interaction_detection()
+	_update_shower_blood_wash(delta)
 	_update_anim_test_label()
 	_update_debug_angle_label()
 	_update_eye_target()
@@ -1788,7 +1790,7 @@ func _update_interaction_detection() -> void:
 			var raw_prompt: Variant = detected.get("prompt_text")
 			var p_text := "" if raw_prompt == null else str(raw_prompt)
 			if p_text == "":
-				p_text = "Zbadaj"
+				p_text = "Zjedz" if detected is FoodPropMesh else "Zbadaj"
 			var formatted := p_text if interact_prompt_box != null else ("[E] %s" % p_text)
 			if interact_prompt_label.text != formatted:
 				interact_prompt_label.text = formatted
@@ -1859,8 +1861,8 @@ static func classify_surface(collider: Object, world_pos: Vector3) -> String:
 						return "metal"
 					if mat_key.contains("tile") or mat_key.contains("ceramic") or mat_key.contains("porcelain"):
 						return "tile"
-	# Strefa łazienki (PolygonRoom) — dywanik BathMat został już wyłapany wyżej jako "carpet".
-	if world_pos.x >= 3.20 and world_pos.x <= 8.45 and world_pos.z >= -9.55 and world_pos.z <= -3.65:
+	# Strefa łazienki (PolygonRoom, tylko parter) — dywanik BathMat został już wyłapany wyżej jako "carpet".
+	if world_pos.y < 2.8 and world_pos.x >= 3.20 and world_pos.x <= 8.45 and world_pos.z >= -9.55 and world_pos.z <= -3.65:
 		return "tile"
 	return "wood"
 
@@ -2077,6 +2079,24 @@ func _cycle_test_blood() -> void:
 		_manual_blood_amount = 0.0
 	set_clothing_blood(_manual_blood_amount)
 	print("[Player] Krew (ubrania/skóra): %.2f" % _manual_blood_amount)
+
+
+func _update_shower_blood_wash(delta: float) -> void:
+	if is_dead or _is_waking_intro:
+		return
+	var in_shower := global_position.y < 2.8 and global_position.x >= 3.0 and global_position.x <= 4.4 and global_position.z <= -8.35 and global_position.z >= -9.65
+	if not in_shower:
+		return
+	var ta := _resolve_talk_area()
+	var npc := ta.get_parent() if ta != null else null
+	if npc == null or not bool(npc.get("shower_active")):
+		return
+	var cur_blood := get_blood_amount()
+	if cur_blood <= 0.001:
+		return
+	var next_blood := maxf(cur_blood - shower_blood_wash_rate * delta, 0.0)
+	_manual_blood_amount = next_blood
+	set_clothing_blood(next_blood)
 
 
 func get_blood_amount() -> float:

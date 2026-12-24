@@ -92,6 +92,7 @@ func save_game() -> bool:
 			_cfg.set_value("npc", "position", npc.global_position)
 			_cfg.set_value("npc", "rotation_y", npc.rotation.y)
 			_cfg.set_value("npc", "is_following", bool(npc.get("is_following")))
+			_cfg.set_value("world", "player_shower_on", bool(npc.get("player_shower_on")))
 
 		var lighting := scene_root.find_child("LightingController", true, false)
 		if lighting != null and lighting.has_method("is_daytime"):
@@ -132,17 +133,21 @@ func load_game() -> bool:
 		if p_model != null and _cfg.has_section_key("player", "outfit_index") and p_model.has_method("_apply_outfit"):
 			p_model.call("_apply_outfit", int(_cfg.get_value("player", "outfit_index", 0)), false)
 
+	var saved_shower_on: bool = bool(_cfg.get_value("world", "player_shower_on", false))
 	var npc := scene_root.find_child("Magician", true, false) as Node3D
-	if npc != null and _cfg.has_section("npc"):
-		var npc_pos: Vector3 = _cfg.get_value("npc", "position", npc.global_position)
-		var npc_yaw: float = float(_cfg.get_value("npc", "rotation_y", npc.rotation.y))
-		var npc_follow: bool = bool(_cfg.get_value("npc", "is_following", false))
+	if npc != null:
+		var npc_pos: Vector3 = _cfg.get_value("npc", "position", npc.global_position) if _cfg.has_section("npc") else npc.global_position
+		var npc_yaw: float = float(_cfg.get_value("npc", "rotation_y", npc.rotation.y)) if _cfg.has_section("npc") else npc.rotation.y
+		var npc_follow: bool = bool(_cfg.get_value("npc", "is_following", false)) if _cfg.has_section("npc") else bool(npc.get("is_following"))
 		if npc.has_method("apply_saved_state"):
-			npc.call("apply_saved_state", npc_pos, npc_yaw, npc_follow)
+			npc.call("apply_saved_state", npc_pos, npc_yaw, npc_follow, saved_shower_on)
 		else:
-			npc.global_position = npc_pos
-			npc.rotation.y = npc_yaw
-			npc.set("is_following", npc_follow)
+			if _cfg.has_section("npc"):
+				npc.global_position = npc_pos
+				npc.rotation.y = npc_yaw
+				npc.set("is_following", npc_follow)
+			if npc.has_method("set_player_shower_on"):
+				npc.call("set_player_shower_on", saved_shower_on)
 
 	var lighting := scene_root.find_child("LightingController", true, false)
 	if lighting != null and _cfg.has_section_key("world", "is_day") and lighting.has_method("set_time_of_day"):

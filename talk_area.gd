@@ -598,9 +598,10 @@ func _pick_contextual_opening(npc: Node3D) -> Dictionary:
 	var emotion := "neutral"
 
 	var pos := npc.global_position if npc != null else global_position
+	var on_ground := pos.y < 2.8
 	var in_bathroom := npc != null and bool(npc.get("_in_bathroom_towel_mode"))
 	if not in_bathroom:
-		in_bathroom = pos.x >= 3.20 and pos.x <= 8.45 and pos.z >= -9.55 and pos.z <= -3.65
+		in_bathroom = on_ground and pos.x >= 3.20 and pos.x <= 8.45 and pos.z >= -9.55 and pos.z <= -3.65
 
 	if in_bathroom and not bathroom_lines.is_empty():
 		cat = "bathroom"
@@ -610,11 +611,11 @@ func _pick_contextual_opening(npc: Node3D) -> Dictionary:
 		cat = "sitting"
 		pool = sitting_lines
 		emotion = "happy"
-	elif pos.x <= -1.70 and pos.z <= -6.20 and not kitchen_lines.is_empty():
+	elif on_ground and pos.x <= -1.70 and pos.z <= -6.20 and not kitchen_lines.is_empty():
 		cat = "kitchen"
 		pool = kitchen_lines
 		emotion = "happy"
-	elif pos.x <= -3.20 and pos.z >= -3.60 and pos.z <= 5.50 and not salon_lines.is_empty():
+	elif on_ground and pos.x <= -3.20 and pos.z >= -3.60 and pos.z <= 5.50 and not salon_lines.is_empty():
 		cat = "salon"
 		pool = salon_lines
 		emotion = "neutral"
