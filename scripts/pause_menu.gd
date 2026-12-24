@@ -33,6 +33,8 @@ const SETTINGS_PATH: String = "user://settings.cfg"
 @onready var sensitivity_value: Label = $SettingsPanel/Margin/VBox/Tabs/Rozgrywka/VBox/SensRow/SensitivityValue
 @onready var show_debug_info_checkbox: CheckBox = $SettingsPanel/Margin/VBox/Tabs/Debug/VBox/ShowDebugInfoCheckBox
 @onready var show_camera_angle_checkbox: CheckBox = $SettingsPanel/Margin/VBox/Tabs/Debug/VBox/ShowCameraAngleCheckBox
+@onready var credits_author_label: Label = $SettingsPanel/Margin/VBox/Tabs/Credits/VBox/AuthorLabel
+@onready var credits_list_label: Label = $SettingsPanel/Margin/VBox/Tabs/Credits/VBox/Scroll/CreditsListLabel
 @onready var back_btn: Button = $SettingsPanel/Margin/VBox/BackBtn
 
 @onready var confirm_yes_btn: Button = $ConfirmQuitPanel/Margin/VBox/ButtonRow/YesBtn
@@ -80,6 +82,7 @@ func _ready() -> void:
 	show_camera_angle_checkbox.toggled.connect(_on_show_camera_angle_toggled)
 
 	_sync_controls_from_state()
+	_load_credits()
 
 
 func _process(delta: float) -> void:
@@ -127,6 +130,7 @@ func open_pause() -> void:
 		status_label.visible = false
 	_show_main_page()
 	_sync_controls_from_state()
+	_load_credits()
 	_refresh_save_button_state()
 	_set_gameplay_hud_visible(false)
 	get_tree().paused = true
@@ -211,6 +215,7 @@ func _show_main_page() -> void:
 
 func _show_settings_page() -> void:
 	_sync_controls_from_state()
+	_load_credits()
 	main_panel.visible = false
 	settings_panel.visible = true
 	confirm_quit_panel.visible = false
@@ -220,6 +225,24 @@ func _show_confirm_quit_page() -> void:
 	main_panel.visible = false
 	settings_panel.visible = false
 	confirm_quit_panel.visible = true
+
+
+func _load_credits() -> void:
+	var raw := FileAccess.get_file_as_string("res://credits.txt").strip_edges() if FileAccess.file_exists("res://credits.txt") else ""
+	if raw.is_empty():
+		credits_author_label.text = "Autor: —"
+		credits_list_label.text = "Brak pliku credits.txt"
+		return
+	var author_line := ""
+	var body_lines: Array[String] = []
+	for line in raw.split("\n"):
+		var trimmed := line.strip_edges()
+		if author_line.is_empty() and trimmed.to_lower().begins_with("autor:"):
+			author_line = trimmed
+		else:
+			body_lines.append(line.strip_edges())
+	credits_author_label.text = author_line if not author_line.is_empty() else "Autor: —"
+	credits_list_label.text = "\n".join(body_lines).strip_edges()
 
 
 func _sync_controls_from_state() -> void:

@@ -37,8 +37,12 @@ extends CharacterBody3D
 @export_group("Dźwięk kroków")
 @export var wood_step_stream: AudioStream
 @export var carpet_step_stream: AudioStream
+@export var tile_step_stream: AudioStream
+@export var metal_step_stream: AudioStream
 @export var wood_volume_db: float = -12.0
 @export var carpet_volume_db: float = -16.0
+@export var tile_volume_db: float = -12.0
+@export var metal_volume_db: float = -11.0
 @export var step_pitch_min: float = 0.90
 @export var step_pitch_max: float = 1.10
 @export var sit_sound: AudioStream
@@ -1659,6 +1663,10 @@ func _setup_footstep_audio() -> void:
 		wood_step_stream = _create_wood_step_stream(0.070, 215.0, 160.0, 1337)
 	if carpet_step_stream == null:
 		carpet_step_stream = _create_carpet_step_stream(0.090, 2727)
+	if tile_step_stream == null:
+		tile_step_stream = _create_tile_step_sfx()
+	if metal_step_stream == null:
+		metal_step_stream = _create_metal_step_sfx()
 	if _seat_audio == null:
 		_seat_audio = AudioStreamPlayer3D.new()
 		_seat_audio.name = "SeatAudio"
@@ -1814,13 +1822,7 @@ func _find_interactable(hit_obj: Object) -> Node:
 	return null
 
 
-func _detect_surface_type() -> String:
-	if surface_raycast == null:
-		return "wood"
-	surface_raycast.force_raycast_update()
-	if not surface_raycast.is_colliding():
-		return "wood"
-	var collider := surface_raycast.get_collider()
+static func classify_surface(collider: Object, world_pos: Vector3) -> String:
 	if collider is Node:
 		var node := collider as Node
 		for candidate in [node, node.get_parent()]:
@@ -1832,24 +1834,66 @@ func _detect_surface_type() -> String:
 					return meta_val
 			if candidate.is_in_group(&"surface_carpet"):
 				return "carpet"
-			if candidate.is_in_group(&"surface_wood"):
-				return "wood"
+			if candidate.is_in_group(&"surface_tile"):
+				return "tile"
+			if candidate.is_in_group(&"surface_metal"):
+				return "metal"
 			for group_name in candidate.get_groups():
 				var group_str := str(group_name)
 				if group_str.begins_with("surface_"):
-					return group_str.trim_prefix("surface_").to_lower()
+					var gtype := group_str.trim_prefix("surface_").to_lower()
+					if gtype != "wood":
+						return gtype
+			var lower_name := String(candidate.name).to_lower()
+			if lower_name.contains("metal") or lower_name.contains("steel") or lower_name.contains("iron") or lower_name.contains("grate"):
+				return "metal"
+			if lower_name.contains("tile") or lower_name.contains("ceramic") or lower_name.contains("porcelain") or lower_name.contains("tray") or lower_name.contains("polygonroom"):
+				return "tile"
+			if candidate is GeometryInstance3D:
+				var mat: Material = (candidate as GeometryInstance3D).material_override
+				if mat == null and candidate is CSGPrimitive3D:
+					mat = (candidate as CSGPrimitive3D).get("material") as Material
+				if mat != null:
+					var mat_key := (String(mat.resource_name) + " " + String(mat.resource_path)).to_lower()
+					if mat_key.contains("metal") or mat_key.contains("steel") or mat_key.contains("iron") or mat_key.contains("grate"):
+						return "metal"
+					if mat_key.contains("tile") or mat_key.contains("ceramic") or mat_key.contains("porcelain"):
+						return "tile"
+	# Strefa łazienki (PolygonRoom) — dywanik BathMat został już wyłapany wyżej jako "carpet".
+	if world_pos.x >= 3.20 and world_pos.x <= 8.45 and world_pos.z >= -9.55 and world_pos.z <= -3.65:
+		return "tile"
 	return "wood"
+
+
+func _detect_surface_type() -> String:
+	if surface_raycast == null:
+		return "wood"
+	surface_raycast.force_raycast_update()
+	if not surface_raycast.is_colliding():
+		return classify_surface(null, global_position)
+	return classify_surface(surface_raycast.get_collider(), global_position)
 
 
 func _play_footstep_sound() -> void:
 	if footstep_audio == null:
 		return
 	var surface := _detect_surface_type()
-	var stream_to_play: AudioStream = carpet_step_stream if surface == "carpet" else wood_step_stream
+	var stream_to_play: AudioStream = wood_step_stream
+	var vol_db: float = wood_volume_db
+	match surface:
+		"carpet":
+			stream_to_play = carpet_step_stream
+			vol_db = carpet_volume_db
+		"tile":
+			stream_to_play = tile_step_stream
+			vol_db = tile_volume_db
+		"metal":
+			stream_to_play = metal_step_stream
+			vol_db = metal_volume_db
 	if stream_to_play == null:
 		return
 	footstep_audio.stream = stream_to_play
-	footstep_audio.volume_db = carpet_volume_db if surface == "carpet" else wood_volume_db
+	footstep_audio.volume_db = vol_db
 	if is_crouching:
 		footstep_audio.volume_db -= 12.0
 	footstep_audio.pitch_scale = randf_range(step_pitch_min, step_pitch_max)
@@ -1928,6 +1972,73 @@ func _create_carpet_step_stream(duration: float, seed_val: int) -> AudioStreamWA
 			fade = float(sample_count - i) / float(release_samples)
 
 		var val := lp2 * shape * fade
+		samples[i] = val
+		max_abs = maxf(max_abs, absf(val))
+
+	return _encode_mono_wav(samples, sample_rate, 0.85 / max_abs)
+
+
+func _create_tile_step_sfx() -> AudioStreamWAV:
+	var sample_rate := 44100
+	var duration := 0.065
+	var sample_count := int(sample_rate * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var echo_delay := int(sample_rate * 0.018)
+	var phase := 0.0
+	var prev_noise := 0.0
+	var max_abs := 0.0001
+
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var dt := 1.0 / float(sample_rate)
+		var freq := lerpf(1150.0, 680.0, minf(t * 28.0, 1.0))
+		phase += TAU * freq * dt
+		var click := sin(phase) * exp(-t * 105.0) * 0.72 + sin(phase * 1.9) * exp(-t * 140.0) * 0.30
+		var raw_n := rng.randf_range(-1.0, 1.0)
+		var hp_n := (raw_n - prev_noise) * 0.5
+		prev_noise = raw_n
+		var val := click + hp_n * exp(-t * 150.0) * 0.32
+		if i >= echo_delay:
+			val += samples[i - echo_delay] * 0.22
+		samples[i] = val
+		max_abs = maxf(max_abs, absf(val))
+
+	return _encode_mono_wav(samples, sample_rate, 0.85 / max_abs)
+
+
+func _create_metal_step_sfx() -> AudioStreamWAV:
+	var sample_rate := 44100
+	var duration := 0.13
+	var sample_count := int(sample_rate * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8181
+	var p1 := 0.0
+	var p2 := 0.0
+	var p3 := 0.0
+	var prev_n := 0.0
+	var max_abs := 0.0001
+
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var dt := 1.0 / float(sample_rate)
+		p1 += TAU * 485.0 * dt
+		p2 += TAU * 1090.0 * dt
+		p3 += TAU * 1740.0 * dt
+		var ring := sin(p1) * exp(-t * 32.0) * 0.50 + sin(p2) * exp(-t * 48.0) * 0.35 + sin(p3) * exp(-t * 68.0) * 0.22
+		var raw_n := rng.randf_range(-1.0, 1.0)
+		var scrape := (raw_n - prev_n) * exp(-t * 90.0) * 0.24
+		prev_n = raw_n
+		var fade := 1.0 if i > 40 else float(i) / 40.0
+		if i > sample_count - 400:
+			fade *= float(sample_count - i) / 400.0
+		var val := (ring + scrape) * fade
 		samples[i] = val
 		max_abs = maxf(max_abs, absf(val))
 

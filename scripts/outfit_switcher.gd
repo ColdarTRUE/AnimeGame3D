@@ -1,6 +1,7 @@
 extends Node3D
 
 const _FootAlignModifierScript = preload("res://scripts/foot_align_modifier_3d.gd")
+const _PlayerScript = preload("res://scripts/player.gd")
 
 @export var switch_key: Key = KEY_T
 @export var character_label: String = "Magician"
@@ -163,9 +164,26 @@ const _VRM_TO_HUMANOID_BONE_MAP: Dictionary = {
 @export var wander_radius: float = 2.6
 @export var auto_bathroom_towel: bool = true
 
+@export_group("Dźwięk NPC i prysznica")
+@export var npc_wood_step_stream: AudioStream
+@export var npc_carpet_step_stream: AudioStream
+@export var npc_tile_step_stream: AudioStream
+@export var npc_metal_step_stream: AudioStream
+@export var npc_step_volume_db: float = -16.0
+@export var shower_stream: AudioStream
+@export var shower_volume_db: float = -14.0
+
 var _in_bathroom_towel_mode: bool = false
 var _outfit_before_bathroom: int = -1
 var _bathroom_outfit_cooldown: float = 0.0
+var _npc_footstep_audio: AudioStreamPlayer3D
+var _npc_surface_ray: RayCast3D
+var _npc_step_timer: float = 0.0
+var _shower_audio: AudioStreamPlayer3D
+var _shower_water: GPUParticles3D
+var _shower_mist: GPUParticles3D
+var _shower_active: bool = false
+var _shower_fade_tween: Tween
 
 var _wander_origin: Vector3 = Vector3.ZERO
 var _wander_timer: float = 8.0
@@ -553,6 +571,7 @@ func _setup_npc_follow() -> void:
 			_collision_body.add_to_group(&"npc")
 
 	_setup_npc_foot_align()
+	_setup_npc_footstep_and_shower_audio()
 	_wander_origin = global_position
 	_wander_timer = randf_range(wander_wait_min, wander_wait_max)
 
@@ -797,6 +816,8 @@ func apply_saved_state(pos: Vector3, yaw: float, follow: bool) -> void:
 	_last_wander_zone = ""
 	_same_zone_streak = 0
 	_bathroom_outfit_cooldown = 0.0
+	_npc_step_timer = 0.0
+	_set_shower_active(false, true)
 	is_sitting = false
 	_is_sit_transitioning = false
 	is_walking_to_seat = false
@@ -973,6 +994,7 @@ func _physics_process(delta: float) -> void:
 	var wish_vel := Vector3.ZERO
 	var my_pos := _collision_body.global_position
 	_update_bathroom_outfit(my_pos, delta)
+	_update_shower_audio(my_pos)
 	var can_wander := (
 		wander_enabled
 		and not is_following
@@ -1181,6 +1203,7 @@ func _physics_process(delta: float) -> void:
 				rotation.y = lerp_angle(rotation.y, desired_idle_yaw, clampf(body_turn_speed * delta, 0.0, 1.0))
 
 	_update_npc_walk_animation_and_feet(horiz_speed, talking_to_npc, delta)
+	_update_npc_footstep_audio(horiz_speed, delta)
 
 
 func _update_npc_walk_animation_and_feet(horiz_speed: float, talking_to_npc: bool, delta: float) -> void:
@@ -1598,6 +1621,184 @@ func _find_pushable_door(collider: Object) -> Node:
 	if door != null and door.has_method("apply_body_push"):
 		return door
 	return null
+
+
+func _setup_npc_footstep_and_shower_audio() -> void:
+	_npc_footstep_audio = get_node_or_null("NPCFootstepAudio") as AudioStreamPlayer3D
+	if _npc_footstep_audio == null:
+		_npc_footstep_audio = AudioStreamPlayer3D.new()
+		_npc_footstep_audio.name = "NPCFootstepAudio"
+		_npc_footstep_audio.position = Vector3(0.0, 0.05, 0.0)
+		_npc_footstep_audio.bus = &"SFX"
+		_npc_footstep_audio.unit_size = 3.0
+		_npc_footstep_audio.max_distance = 12.0
+		add_child(_npc_footstep_audio)
+
+	_npc_surface_ray = get_node_or_null("NPCSurfaceRayCast") as RayCast3D
+	if _npc_surface_ray == null:
+		_npc_surface_ray = RayCast3D.new()
+		_npc_surface_ray.name = "NPCSurfaceRayCast"
+		_npc_surface_ray.position = Vector3(0.0, 0.5, 0.0)
+		_npc_surface_ray.target_position = Vector3(0.0, -1.2, 0.0)
+		_npc_surface_ray.enabled = true
+		_npc_surface_ray.collide_with_areas = false
+		_npc_surface_ray.collide_with_bodies = true
+		if _collision_body != null:
+			_npc_surface_ray.add_exception(_collision_body)
+		add_child(_npc_surface_ray)
+
+	_shower_audio = get_node_or_null("ShowerAudio") as AudioStreamPlayer3D
+	if _shower_audio == null:
+		_shower_audio = AudioStreamPlayer3D.new()
+		_shower_audio.name = "ShowerAudio"
+		_shower_audio.top_level = true
+		_shower_audio.bus = &"SFX"
+		_shower_audio.unit_size = 2.5
+		_shower_audio.max_distance = 10.0
+		add_child(_shower_audio)
+	_shower_audio.global_position = Vector3(3.85, 1.8, -9.16)
+	_shower_audio.volume_db = -45.0
+	if shower_stream == null:
+		shower_stream = _create_shower_loop_sfx()
+	_shower_audio.stream = shower_stream
+	var scene_root := get_tree().current_scene if get_tree() else null
+	if scene_root != null:
+		_shower_water = scene_root.find_child("ShowerWater", true, false) as GPUParticles3D
+		_shower_mist = scene_root.find_child("ShowerMist", true, false) as GPUParticles3D
+		if _shower_water != null:
+			_shower_water.emitting = false
+		if _shower_mist != null:
+			_shower_mist.emitting = false
+
+
+func _update_npc_footstep_audio(horiz_speed: float, delta: float) -> void:
+	if _npc_footstep_audio == null or _collision_body == null:
+		return
+	if not _walk_visual_active or is_sitting or horiz_speed <= 0.25 or not _collision_body.is_on_floor():
+		_npc_step_timer = minf(_npc_step_timer, 0.15)
+		return
+	_npc_step_timer -= delta
+	if _npc_step_timer <= 0.0:
+		_npc_step_timer = clampf(1.05 / maxf(horiz_speed, 0.5), 0.30, 0.62)
+		_play_npc_footstep()
+
+
+func _play_npc_footstep() -> void:
+	_resolve_player_ref()
+	var collider: Object = null
+	if _npc_surface_ray != null:
+		_npc_surface_ray.force_raycast_update()
+		if _npc_surface_ray.is_colliding():
+			collider = _npc_surface_ray.get_collider()
+	var surface: String = _PlayerScript.classify_surface(collider, global_position)
+	var st: AudioStream = null
+	var vol_offset := 0.0
+	match surface:
+		"carpet":
+			st = npc_carpet_step_stream if npc_carpet_step_stream != null else (_player_ref.get("carpet_step_stream") as AudioStream if _player_ref else null)
+			vol_offset = -4.0
+		"tile":
+			st = npc_tile_step_stream if npc_tile_step_stream != null else (_player_ref.get("tile_step_stream") as AudioStream if _player_ref else null)
+		"metal":
+			st = npc_metal_step_stream if npc_metal_step_stream != null else (_player_ref.get("metal_step_stream") as AudioStream if _player_ref else null)
+			vol_offset = 1.0
+		_:
+			st = npc_wood_step_stream if npc_wood_step_stream != null else (_player_ref.get("wood_step_stream") as AudioStream if _player_ref else null)
+	if st == null:
+		return
+	_npc_footstep_audio.stream = st
+	_npc_footstep_audio.volume_db = npc_step_volume_db + vol_offset + randf_range(-1.5, 1.0)
+	_npc_footstep_audio.pitch_scale = randf_range(0.92, 1.12)
+	_npc_footstep_audio.play()
+
+
+func _update_shower_audio(pos: Vector3) -> void:
+	if _shower_audio == null:
+		return
+	var in_shower := pos.x >= 3.0 and pos.x <= 4.4 and pos.z <= -8.35 and pos.z >= -9.65
+	if in_shower != _shower_active:
+		_set_shower_active(in_shower, false)
+
+
+func _set_shower_active(active: bool, immediate: bool) -> void:
+	_shower_active = active
+	if _shower_water == null or not is_instance_valid(_shower_water) or _shower_mist == null or not is_instance_valid(_shower_mist):
+		var sr := get_tree().current_scene if get_tree() else null
+		if sr != null:
+			_shower_water = sr.find_child("ShowerWater", true, false) as GPUParticles3D
+			_shower_mist = sr.find_child("ShowerMist", true, false) as GPUParticles3D
+	if _shower_water != null:
+		_shower_water.emitting = active
+	if _shower_mist != null:
+		_shower_mist.emitting = active
+	if _shower_fade_tween and _shower_fade_tween.is_valid():
+		_shower_fade_tween.kill()
+	_shower_fade_tween = null
+	if _shower_audio == null:
+		return
+	if immediate:
+		if active:
+			_shower_audio.volume_db = shower_volume_db
+			if not _shower_audio.playing:
+				_shower_audio.play()
+		else:
+			_shower_audio.stop()
+			_shower_audio.volume_db = -45.0
+		return
+	if active:
+		if not _shower_audio.playing:
+			_shower_audio.volume_db = -45.0
+			_shower_audio.play()
+		_shower_fade_tween = create_tween()
+		_shower_fade_tween.tween_property(_shower_audio, "volume_db", shower_volume_db, 0.6)
+	else:
+		_shower_fade_tween = create_tween()
+		_shower_fade_tween.tween_property(_shower_audio, "volume_db", -45.0, 0.9)
+		_shower_fade_tween.tween_callback(_shower_audio.stop)
+
+
+func _create_shower_loop_sfx() -> AudioStreamWAV:
+	var sample_rate := 22050
+	var duration := 2.0
+	var sample_count := int(sample_rate * duration)
+	var fade_len := int(sample_rate * 0.12)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9091
+	var raw := PackedFloat32Array()
+	raw.resize(sample_count)
+	var lp := 0.0
+	var prev_lp := 0.0
+	var max_abs := 0.0001
+	for i in range(sample_count):
+		var white := rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, white, 0.28)
+		# Lekki szum wody (szum różowo-pasmowy + delikatny syk kropel).
+		var v := (lp - prev_lp * 0.55) * 0.75 + white * 0.12
+		prev_lp = lp
+		raw[i] = v
+		max_abs = maxf(max_abs, absf(v))
+
+	var data := PackedByteArray()
+	data.resize(sample_count * 2)
+	var gain := 0.55 / max_abs
+	for i in range(sample_count):
+		var s := raw[i]
+		# Krótki crossfade na końcu, żeby pętla nie klikała.
+		if i < fade_len:
+			var t := float(i) / float(fade_len)
+			s = lerpf(raw[sample_count - fade_len + i], raw[i], t)
+		var out_s := clampf(s * gain, -1.0, 1.0)
+		data.encode_s16(i * 2, clampi(int(round(out_s * 32767.0)), -32768, 32767))
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = sample_count
+	wav.data = data
+	return wav
 
 
 func _get_towel_outfit_index() -> int:
