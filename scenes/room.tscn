@@ -800,6 +800,14 @@ next_pass = ExtResource("2_env_outline")
 albedo_color = Color(0.46, 0.5, 0.56, 1)
 roughness = 0.86
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_basement_ramp"]
+size = Vector3(1.4, 0.2, 5.94757)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_basement_concrete"]
+next_pass = ExtResource("2_env_outline")
+albedo_color = Color(0.28, 0.29, 0.3, 1)
+roughness = 0.92
+
 [node name="Room" type="Node3D" unique_id=129165462]
 
 [node name="Structure" type="Node3D" parent="." unique_id=217619132]
@@ -1394,6 +1402,20 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.2, 3.42, -5.6)
 [node name="Door_SF_Storage" parent="Doors" unique_id=1899400004 instance=ExtResource("9_swing_door")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 3.42, -5.6)
 
+[node name="Door_Vestibule" parent="Doors" unique_id=1899500010 instance=ExtResource("9_swing_door")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -8.496627, 0, -4.85)
+
+[node name="Door_Basement" parent="Doors" unique_id=1899500011 instance=ExtResource("9_swing_door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 0, -6.1)
+
+[node name="Door_FrontExit" parent="Doors" unique_id=1899500012 instance=ExtResource("9_swing_door")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -13.52, 0, -4.85)
+prompt_text = "Wyjście (zamknięte)"
+is_locked = true
+permanently_locked = true
+permanent_lock_prompt_text = "Wyjście (zamknięte)"
+permanent_lock_message = "Drzwi wyjściowe są zamknięte."
+
 [node name="Corridor" type="Node3D" parent="." unique_id=1898200200]
 
 [node name="Floor" type="CSGBox3D" parent="Corridor" unique_id=1898200201 groups=["surface_wood"]]
@@ -1552,10 +1574,22 @@ use_collision = true
 size = Vector3(13.876758, 0.2, 2.5)
 material = ExtResource("18_ceiling_mat")
 
-[node name="Wall_WestEnd" type="CSGBox3D" parent="Corridor/CorridorWest" unique_id=1898200225]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 1.6, -4.85)
+[node name="Wall_WestEnd_North" type="CSGBox3D" parent="Corridor/CorridorWest" unique_id=1899500000]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 1.6, -5.685)
 use_collision = true
-size = Vector3(0.2, 3.2, 2.3)
+size = Vector3(0.2, 3.2, 0.63)
+material = ExtResource("17_wall_mat")
+
+[node name="Wall_WestEnd_South" type="CSGBox3D" parent="Corridor/CorridorWest" unique_id=1899500001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 1.6, -4.015)
+use_collision = true
+size = Vector3(0.2, 3.2, 0.63)
+material = ExtResource("17_wall_mat")
+
+[node name="Wall_WestEnd_Top" type="CSGBox3D" parent="Corridor/CorridorWest" unique_id=1899500002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 2.71, -4.85)
+use_collision = true
+size = Vector3(0.2, 0.98, 1.04)
 material = ExtResource("17_wall_mat")
 
 [node name="Wall_North_West" type="CSGBox3D" parent="Corridor/CorridorWest" unique_id=1898200226]
@@ -2204,9 +2238,21 @@ material = SubResource("StandardMaterial3D_curtain")
 [node name="LShapeRoom" type="Node3D" parent="." unique_id=1898200400]
 
 [node name="Floor_West" type="CSGBox3D" parent="LShapeRoom" unique_id=1898200401 groups=["surface_wood"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.411377, -0.1, -10.569336)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, -0.1, -10.5695)
 use_collision = true
-size = Vector3(8.422754, 0.2, 8.738672)
+size = Vector3(4.6, 0.2, 8.739)
+material = ExtResource("16_floor_mat")
+
+[node name="Floor_West_OuterW" type="CSGBox3D" parent="LShapeRoom" unique_id=1899500008 groups=["surface_wood"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.4115, -0.1, -10.5695)
+use_collision = true
+size = Vector3(2.423, 0.2, 8.739)
+material = ExtResource("16_floor_mat")
+
+[node name="Floor_West_OuterN" type="CSGBox3D" parent="LShapeRoom" unique_id=1899500009 groups=["surface_wood"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -0.1, -13.1195)
+use_collision = true
+size = Vector3(1.4, 0.2, 3.639)
 material = ExtResource("16_floor_mat")
 
 [node name="Floor_East" type="CSGBox3D" parent="LShapeRoom" unique_id=1898200402 groups=["surface_wood"]]
@@ -2245,10 +2291,22 @@ use_collision = true
 size = Vector3(0.2, 7.233569, 24.735546)
 material = ExtResource("17_wall_mat")
 
-[node name="Wall_South_WestReturn" type="CSGBox3D" parent="LShapeRoom" unique_id=1898200407]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.132105, 1.6, -6.1)
+[node name="Wall_South_WestReturn_W" type="CSGBox3D" parent="LShapeRoom" unique_id=1899500005]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.342, 1.6, -6.1)
 use_collision = true
-size = Vector3(5.064209, 3.2, 0.2)
+size = Vector3(2.644, 3.2, 0.2)
+material = ExtResource("17_wall_mat")
+
+[node name="Wall_South_WestReturn_E" type="CSGBox3D" parent="LShapeRoom" unique_id=1899500006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.29, 1.6, -6.1)
+use_collision = true
+size = Vector3(1.38, 3.2, 0.2)
+material = ExtResource("17_wall_mat")
+
+[node name="Wall_South_WestReturn_Top" type="CSGBox3D" parent="LShapeRoom" unique_id=1899500007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 2.71, -6.1)
+use_collision = true
+size = Vector3(1.04, 0.98, 0.2)
 material = ExtResource("17_wall_mat")
 
 [node name="Wall_Inner_NS" type="CSGBox3D" parent="LShapeRoom" unique_id=1898200408]
@@ -3827,12 +3885,29 @@ cast_shadow = 0
 size = Vector3(0.14, 0.72, 2.6971924)
 material = SubResource("StandardMaterial3D_ext_concrete")
 
-[node name="LawnNear" type="CSGBox3D" parent="Exterior/Ground" unique_id=1898600103]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.658562, -0.72, 6.852912)
+[node name="LawnNear_West" type="CSGBox3D" parent="Exterior/Ground" unique_id=1899600000]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.52779, -0.72, 6.85291)
 cast_shadow = 0
-size = Vector3(26.794037, 0.16, 55.648098)
+size = Vector3(3.05558, 0.16, 55.64810)
 material = SubResource("StandardMaterial3D_ext_grass")
 
+[node name="LawnNear_East" type="CSGBox3D" parent="Exterior/Ground" unique_id=1899600001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.86923, -0.72, 6.85291)
+cast_shadow = 0
+size = Vector3(15.73846, 0.16, 55.64810)
+material = SubResource("StandardMaterial3D_ext_grass")
+
+[node name="LawnNear_North" type="CSGBox3D" parent="Exterior/Ground" unique_id=1899600002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.00000, -0.72, -18.48557)
+cast_shadow = 0
+size = Vector3(8.00000, 0.16, 4.97114)
+material = SubResource("StandardMaterial3D_ext_grass")
+
+[node name="LawnNear_South" type="CSGBox3D" parent="Exterior/Ground" unique_id=1899600003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.00000, -0.72, 14.33848)
+cast_shadow = 0
+size = Vector3(8.00000, 0.16, 40.67696)
+material = SubResource("StandardMaterial3D_ext_grass")
 [node name="SidewalkNear" type="CSGBox3D" parent="Exterior/Ground" unique_id=1898600104]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.25, -0.68, 1.4229126)
 cast_shadow = 0
@@ -4408,9 +4483,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.989, 0.05, -6.56)
 size = Vector3(0.022, 0.1, 1.28)
 material = ExtResource("19_baseboard_mat")
 
-[node name="BB_Corr_WestEnd" type="CSGBox3D" parent="Baseboards/Corridor" unique_id=1898800016]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.389, 0.05, -4.85)
-size = Vector3(0.022, 0.1, 2.3)
+[node name="BB_Corr_WestEnd_N" type="CSGBox3D" parent="Baseboards/Corridor" unique_id=1899500003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.389, 0.05, -5.685)
+size = Vector3(0.022, 0.1, 0.63)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Corr_WestEnd_S" type="CSGBox3D" parent="Baseboards/Corridor" unique_id=1899500004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.389, 0.05, -4.015)
+size = Vector3(0.022, 0.1, 0.63)
 material = ExtResource("19_baseboard_mat")
 
 [node name="BB_Corr_StairWestReturn" type="CSGBox3D" parent="Baseboards/Corridor" unique_id=1898800017]
@@ -4935,3 +5015,306 @@ material = ExtResource("19_baseboard_mat")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.889, 3.47, -10.25)
 size = Vector3(0.022, 0.1, 9.1)
 material = ExtResource("19_baseboard_mat")
+
+[node name="Entryway" type="Node3D" parent="." unique_id=1899500013]
+
+[node name="VestibuleDivider_N" type="CSGBox3D" parent="Entryway" unique_id=1899500014]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 1.6, -5.685)
+use_collision = true
+size = Vector3(0.2, 3.2, 0.63)
+material = ExtResource("17_wall_mat")
+
+[node name="VestibuleDivider_S" type="CSGBox3D" parent="Entryway" unique_id=1899500015]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 1.6, -4.015)
+use_collision = true
+size = Vector3(0.2, 3.2, 0.63)
+material = ExtResource("17_wall_mat")
+
+[node name="VestibuleDivider_Top" type="CSGBox3D" parent="Entryway" unique_id=1899500016]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 2.71, -4.85)
+use_collision = true
+size = Vector3(0.2, 0.98, 1.04)
+material = ExtResource("17_wall_mat")
+
+[node name="BB_Hall_North_E" type="CSGBox3D" parent="Entryway" unique_id=1899500017]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.29, 0.05, -5.989)
+size = Vector3(1.38, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Hall_North_W" type="CSGBox3D" parent="Entryway" unique_id=1899500018]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.16, 0.05, -5.989)
+size = Vector3(0.28, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Hall_South" type="CSGBox3D" parent="Entryway" unique_id=1899500019]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.95, 0.05, -3.711)
+size = Vector3(2.7, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Vest_North" type="CSGBox3D" parent="Entryway" unique_id=1899500020]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.55, 0.05, -5.989)
+size = Vector3(2.1, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="BB_Vest_South" type="CSGBox3D" parent="Entryway" unique_id=1899500021]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.55, 0.05, -3.711)
+size = Vector3(2.1, 0.1, 0.022)
+material = ExtResource("19_baseboard_mat")
+
+[node name="FrontExitFrame" type="CSGBox3D" parent="Entryway" unique_id=1899500022]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.57, 1.15, -4.85)
+size = Vector3(0.08, 2.3, 1.24)
+material = ExtResource("19_baseboard_mat")
+
+[node name="CeilingLamp_Hall" type="Node3D" parent="Entryway" unique_id=1899500023]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.95, 3.08, -4.85)
+
+[node name="Shade" type="MeshInstance3D" parent="Entryway/CeilingLamp_Hall" unique_id=1899500024]
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_ceiling_lamp")
+
+[node name="Light" type="OmniLight3D" parent="Entryway/CeilingLamp_Hall" unique_id=1899500025]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0)
+light_color = Color(1, 0.93, 0.85, 1)
+light_energy = 0.55
+light_cull_mask = 7
+shadow_enabled = true
+shadow_bias = 0.015
+shadow_normal_bias = 0.25
+shadow_blur = 2.0
+omni_range = 5.5
+
+[node name="CeilingLamp_Vestibule" type="Node3D" parent="Entryway" unique_id=1899500026]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.55, 3.08, -4.85)
+
+[node name="Shade" type="MeshInstance3D" parent="Entryway/CeilingLamp_Vestibule" unique_id=1899500027]
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_ceiling_lamp")
+
+[node name="Light" type="OmniLight3D" parent="Entryway/CeilingLamp_Vestibule" unique_id=1899500028]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3, 0)
+light_color = Color(1, 0.93, 0.85, 1)
+light_energy = 0.5
+light_cull_mask = 7
+shadow_enabled = true
+shadow_bias = 0.015
+shadow_normal_bias = 0.25
+shadow_blur = 2.0
+
+[node name="Basement" type="Node3D" parent="." unique_id=1899500029]
+
+[node name="BasementStairs" type="Node3D" parent="Basement" unique_id=1899500030]
+
+[node name="RampCollider" type="StaticBody3D" parent="Basement/BasementStairs" unique_id=1899500031]
+transform = Transform3D(1, 0, 0, 0, 0.857493, 0.514496, 0, -0.514496, 0.857493, -10.5, -1.61575, -8.69855)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Basement/BasementStairs/RampCollider" unique_id=1899500032]
+shape = SubResource("BoxShape3D_basement_ramp")
+
+[node name="Step_01" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500033]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -1.62, -6.35)
+size = Vector3(1.4, 2.88, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_02" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500034]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -1.71, -6.65)
+size = Vector3(1.4, 2.7, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_03" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500035]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -1.8, -6.95)
+size = Vector3(1.4, 2.52, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_04" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500036]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -1.89, -7.25)
+size = Vector3(1.4, 2.34, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_05" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500037]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -1.98, -7.55)
+size = Vector3(1.4, 2.16, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_06" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500038]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -2.07, -7.85)
+size = Vector3(1.4, 1.98, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_07" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500039]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -2.16, -8.15)
+size = Vector3(1.4, 1.8, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_08" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500040]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -2.25, -8.45)
+size = Vector3(1.4, 1.62, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_09" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500041]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -2.34, -8.75)
+size = Vector3(1.4, 1.44, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_10" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500042]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -2.43, -9.05)
+size = Vector3(1.4, 1.26, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_11" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500043]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -2.52, -9.35)
+size = Vector3(1.4, 1.08, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_12" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500044]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -2.61, -9.65)
+size = Vector3(1.4, 0.9, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_13" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500045]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -2.7, -9.95)
+size = Vector3(1.4, 0.72, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_14" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500046]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -2.79, -10.25)
+size = Vector3(1.4, 0.54, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_15" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -2.88, -10.55)
+size = Vector3(1.4, 0.36, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_16" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500048]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -2.97, -10.85)
+size = Vector3(1.4, 0.18, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Step_17" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500049]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -3.08, -11.15)
+size = Vector3(1.4, 0.04, 0.3)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="ShaftWall_West" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500050]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.3, -1.6325, -8.75)
+use_collision = true
+size = Vector3(0.2, 2.855, 5.1)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="ShaftWall_East" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500051]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.7, -1.6325, -8.75)
+use_collision = true
+size = Vector3(0.2, 2.855, 5.1)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="GuardRail_West" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500052]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.25, 0.5, -8.75)
+use_collision = true
+size = Vector3(0.08, 1, 5.1)
+material = ExtResource("19_baseboard_mat")
+
+[node name="GuardRail_North" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500053]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 0.5, -11.35)
+use_collision = true
+size = Vector3(1.58, 1, 0.08)
+material = ExtResource("19_baseboard_mat")
+
+[node name="GuardRail_East" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899500054]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.75, 0.5, -8.75)
+use_collision = true
+size = Vector3(0.08, 1, 5.1)
+material = ExtResource("19_baseboard_mat")
+
+[node name="Floor" type="CSGBox3D" parent="Basement" unique_id=1899500055]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, -3.16, -11)
+use_collision = true
+size = Vector3(8, 0.2, 10)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Ceiling_West" type="CSGBox3D" parent="Basement" unique_id=1899500056]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.6, -0.32, -11)
+use_collision = true
+size = Vector3(2.8, 0.2, 10)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Ceiling_East" type="CSGBox3D" parent="Basement" unique_id=1899500057]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.9, -0.32, -11)
+use_collision = true
+size = Vector3(3.8, 0.2, 10)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Ceiling_North" type="CSGBox3D" parent="Basement" unique_id=1899500058]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -0.32, -13.65)
+use_collision = true
+size = Vector3(1.4, 0.2, 4.7)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Wall_North" type="CSGBox3D" parent="Basement" unique_id=1899500059]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, -1.64, -15.9)
+use_collision = true
+size = Vector3(8, 2.84, 0.2)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Wall_South" type="CSGBox3D" parent="Basement" unique_id=1899500060]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, -1.64, -6.1)
+use_collision = true
+size = Vector3(8, 2.84, 0.2)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Wall_West" type="CSGBox3D" parent="Basement" unique_id=1899500061]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.9, -1.64, -11)
+use_collision = true
+size = Vector3(0.2, 2.84, 10)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="Wall_East" type="CSGBox3D" parent="Basement" unique_id=1899500062]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.1, -1.64, -11)
+use_collision = true
+size = Vector3(0.2, 2.84, 10)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="BasementLight" type="OmniLight3D" parent="Basement" unique_id=1899500063]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -0.45, -10.5)
+light_color = Color(1, 0.89, 0.72, 1)
+light_energy = 0.55
+light_cull_mask = 7
+shadow_enabled = true
+shadow_bias = 0.02
+omni_range = 10.0
+
+[node name="ShaftRim_West" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899600100]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.25, -0.2125, -8.8)
+use_collision = true
+size = Vector3(0.1, 0.415, 5.2)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="ShaftRim_East" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899600101]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.75, -0.2125, -8.8)
+use_collision = true
+size = Vector3(0.1, 0.415, 5.2)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="ShaftRim_North" type="CSGBox3D" parent="Basement/BasementStairs" unique_id=1899600102]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -0.2125, -11.35)
+use_collision = true
+size = Vector3(1.6, 0.415, 0.1)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="SouthSeamSeal_W" type="CSGBox3D" parent="Basement" unique_id=1899600103]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.6, -0.1125, -6.1)
+use_collision = true
+size = Vector3(2.8, 0.215, 0.2)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="SouthSeamSeal_E" type="CSGBox3D" parent="Basement" unique_id=1899600104]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.9, -0.1125, -6.1)
+use_collision = true
+size = Vector3(3.8, 0.215, 0.2)
+material = SubResource("StandardMaterial3D_basement_concrete")
+
+[node name="DoorStepSeal" type="CSGBox3D" parent="Basement" unique_id=1899600105]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, -0.1125, -6.19)
+use_collision = true
+size = Vector3(1.4, 0.215, 0.04)
+material = SubResource("StandardMaterial3D_basement_concrete")

@@ -132,6 +132,8 @@ shader_parameter/desaturation = 0.0
 
 [node name="Player" type="CharacterBody3D" unique_id=1048714225]
 script = ExtResource("1_3vyb7")
+hand_lock_weight = 0.0
+hand_max_tilt_deg = 0.0
 standing_head_y = 1.5
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=151930559]
@@ -261,12 +263,12 @@ bone_name = "Hips"
 shape = SubResource("CapsuleShape3D_pb_Hips")
 
 [node name="PhysicalBone_Spine" type="PhysicalBone3D" parent="PlayerModel/GeneralSkeleton/PhysicalBoneSimulator3D" unique_id=1529000202]
-transform = Transform3D(0.78236574, -0.018244741, -0.62255204, -0.017217731, 0.9985553, -0.050901677, 0.6225813, 0.050542668, 0.7809212, -0.015205081, 0.9911484, 0.01885593)
+transform = Transform3D(0.78236574, -0.018244743, -0.62255204, -0.017217731, 0.99855524, -0.05090168, 0.6225813, 0.05054266, 0.7809212, -0.015205157, 0.99114895, 0.01885593)
 collision_layer = 0
 joint_type = 5
-joint_offset = Transform3D(1, 0, 0, 0, 0.999636, 0.026977, 0, -0.026977, 0.999636, 7.471788e-08, -0.056932252, -1.6507693e-07)
+joint_offset = Transform3D(1, 0, 0, 0, 0.999636, 0.026977, 0, -0.026977, 0.999636, 1.4198518e-07, -0.056932785, -1.876615e-07)
 joint_rotation = Vector3(-0.026980275, 0, 0)
-body_offset = Transform3D(1.0000002, 3.7252903e-09, 0, 0, 0.9996361, -0.026977006, 2.9802322e-08, 0.026977006, 0.99963605, -7.4505806e-08, 0.056911528, 0.0015360266)
+body_offset = Transform3D(1.0000002, 7.450581e-09, 0, 0, 0.9996362, -0.026977003, 2.9802322e-08, 0.02697701, 0.99963605, -1.4156103e-07, 0.056912065, 0.0015360638)
 mass = 8.0
 friction = 0.85
 linear_damp = 1.5
@@ -340,12 +342,12 @@ joint_constraints/z/angular_equilibrium_point = 0.0
 shape = SubResource("CapsuleShape3D_pb_Spine")
 
 [node name="PhysicalBone_Chest" type="PhysicalBone3D" parent="PlayerModel/GeneralSkeleton/PhysicalBoneSimulator3D" unique_id=1529000204]
-transform = Transform3D(0.87405163, -0.016954135, -0.48553717, -0.033511594, 0.99490666, -0.09506715, 0.48467597, 0.09936473, 0.86903155, -0.017170977, 1.1024257, 0.027168974)
+transform = Transform3D(0.8740516, -0.016954107, -0.48553735, -0.03351172, 0.99490666, -0.09506731, 0.48467612, 0.099364914, 0.8690315, -0.017171007, 1.1024265, 0.027169004)
 collision_layer = 0
 joint_type = 5
-joint_offset = Transform3D(1, 0, 0, 0, 0.99086994, -0.134823, 0, 0.134823, 0.99086994, 2.2849406e-08, -0.054707512, 2.8871e-07)
+joint_offset = Transform3D(1, 0, 0, 0, 0.99086994, -0.134823, 0, 0.134823, 0.99086994, 6.6828036e-08, -0.05470836, 3.3155084e-07)
 joint_rotation = Vector3(0.13523479, 0, 0)
-body_offset = Transform3D(1, 1.4528632e-07, 2.9802322e-08, -1.4156103e-07, 0.99086976, 0.13482274, 5.9604645e-08, -0.13482277, 0.9908696, -1.4901161e-08, 0.05420798, -0.0073761046)
+body_offset = Transform3D(1, 2.682209e-07, -1.4901161e-07, -2.30968e-07, 0.9908697, 0.1348226, 2.3841858e-07, -0.13482262, 0.99086964, -5.2154064e-08, 0.054208815, -0.0073762536)
 mass = 8.0
 friction = 0.85
 linear_damp = 1.5
@@ -419,12 +421,12 @@ joint_constraints/z/angular_equilibrium_point = 0.0
 shape = SubResource("CapsuleShape3D_pb_Chest")
 
 [node name="PhysicalBone_UpperChest" type="PhysicalBone3D" parent="PlayerModel/GeneralSkeleton/PhysicalBoneSimulator3D" unique_id=1529000206]
-transform = Transform3D(0.9424274, -0.12709111, -0.30931935, -0.015401954, 0.9074905, -0.41979018, 0.33405593, 0.40038586, 0.8532865, -0.026913907, 1.2197987, 0.06037672)
+transform = Transform3D(0.9424274, -0.1270913, -0.30931953, -0.015401871, 0.90749055, -0.41979018, 0.3340562, 0.40038583, 0.85328645, -0.026913906, 1.2197988, 0.06037672)
 collision_layer = 0
 joint_type = 5
-joint_offset = Transform3D(1, 0, 0, 0, 0.999993, -0.0036229992, 0, 0.0036229992, 0.999993, -8.268659e-09, -0.06936249, 1.15600415e-07)
-joint_rotation = Vector3(0.0036230083, 0, 0)
-body_offset = Transform3D(1.0000001, -1.1920929e-07, 5.9604645e-08, 1.7881393e-07, 0.99999356, 0.00362283, 0, -0.0036229491, 0.99999356, 0, 0.069362044, -0.0002514124)
+joint_offset = Transform3D(1, 0, 0, 0, 0.999993, -0.0036229985, 0, 0.0036229985, 0.999993, -1.9638069e-08, -0.0693626, 1.7686398e-07)
+joint_rotation = Vector3(0.0036230076, 0, 0)
+body_offset = Transform3D(1.0000002, -2.8312206e-07, -5.9604645e-08, 3.427267e-07, 0.9999936, 0.0036228597, 1.4901161e-07, -0.0036229193, 0.99999344, 0, 0.06936216, -0.000251472)
 mass = 9.0
 friction = 0.85
 linear_damp = 1.5
@@ -498,11 +500,11 @@ joint_constraints/z/angular_equilibrium_point = 0.0
 shape = SubResource("CapsuleShape3D_pb_UpperChest")
 
 [node name="PhysicalBone_Head" type="PhysicalBone3D" parent="PlayerModel/GeneralSkeleton/PhysicalBoneSimulator3D" unique_id=1529000208]
-transform = Transform3D(0.99795943, -0.06385083, 8.792045e-05, 0.061998643, 0.9686795, -0.24045002, 0.015267767, 0.23996481, 0.9706616, -0.050211947, 1.4307982, 0.13672683)
+transform = Transform3D(0.99795943, -0.063850746, 8.792417e-05, 0.061998554, 0.96867955, -0.24045002, 0.015267741, 0.23996483, 0.9706616, -0.05021198, 1.4307982, 0.13672683)
 collision_layer = 0
 joint_type = 5
-joint_offset = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2207468e-08, -0.07999932, -2.9802319e-08)
-body_offset = Transform3D(1, 1.0849908e-07, 8.940697e-08, -8.335337e-08, 1.0000001, -2.9802322e-08, -2.7939677e-09, 0, 1.0000001, -3.3527613e-08, 0.07999933, 2.9802322e-08)
+joint_offset = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2887574e-08, -0.07999933, -2.9802319e-08)
+body_offset = Transform3D(1, 1.9790605e-07, 9.313226e-08, -1.7532147e-07, 1, -2.9802322e-08, -6.519258e-09, 0, 1.0000001, -6.7055225e-08, 0.07999933, 2.9802322e-08)
 mass = 4.5
 friction = 0.85
 linear_damp = 1.5
@@ -619,8 +621,8 @@ joint_constraints/y/linear_equilibrium_point = 0.0
 joint_constraints/y/linear_restitution = 0.5
 joint_constraints/y/linear_damping = 1.0
 joint_constraints/y/angular_limit_enabled = true
-joint_constraints/y/angular_limit_upper = 104.99996
-joint_constraints/y/angular_limit_lower = -104.99996
+joint_constraints/y/angular_limit_upper = 104.99994
+joint_constraints/y/angular_limit_lower = -104.99994
 joint_constraints/y/angular_limit_softness = 0.5
 joint_constraints/y/angular_restitution = 0.0
 joint_constraints/y/angular_damping = 1.0
@@ -734,12 +736,12 @@ joint_constraints/z/angular_equilibrium_point = 0.0
 shape = SubResource("CapsuleShape3D_pb_LeftLowerArm")
 
 [node name="PhysicalBone_RightUpperArm" type="PhysicalBone3D" parent="PlayerModel/GeneralSkeleton/PhysicalBoneSimulator3D" unique_id=1529000214]
-transform = Transform3D(-0.8471928, -0.15968788, -0.50671905, 0.42288622, -0.7800333, -0.46121073, -0.32160798, -0.6050189, 0.72836834, -0.13210769, 1.1492255, -0.020938262)
+transform = Transform3D(-0.8471928, -0.15968786, -0.50671905, 0.42288622, -0.7800333, -0.46121076, -0.32160798, -0.6050189, 0.72836834, -0.13210769, 1.1492255, -0.020938262)
 collision_layer = 0
 joint_type = 5
-joint_offset = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 2.947325e-07, -0.110418916, -6.910554e-08)
+joint_offset = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 2.9473247e-07, -0.110418916, -7.568702e-08)
 joint_rotation = Vector3(0, -1.5707964, 0)
-body_offset = Transform3D(-1.4901161e-08, -6.2584877e-07, 0.9999999, 0, 1, 6.556511e-07, -1, 2.9802322e-08, -5.9604645e-08, 0, 0.110418916, 2.9802322e-07)
+body_offset = Transform3D(-1.4901161e-08, -6.854534e-07, 0.9999999, 0, 1, 7.748604e-07, -1, 2.9802322e-08, -4.4703484e-08, 0, 0.110418916, 2.9802322e-07)
 mass = 2.2
 friction = 0.85
 linear_damp = 1.5
@@ -777,8 +779,8 @@ joint_constraints/y/linear_equilibrium_point = 0.0
 joint_constraints/y/linear_restitution = 0.5
 joint_constraints/y/linear_damping = 1.0
 joint_constraints/y/angular_limit_enabled = true
-joint_constraints/y/angular_limit_upper = 104.99996
-joint_constraints/y/angular_limit_lower = -104.99996
+joint_constraints/y/angular_limit_upper = 104.99994
+joint_constraints/y/angular_limit_lower = -104.99994
 joint_constraints/y/angular_limit_softness = 0.5
 joint_constraints/y/angular_restitution = 0.0
 joint_constraints/y/angular_damping = 1.0
@@ -813,12 +815,12 @@ joint_constraints/z/angular_equilibrium_point = 0.0
 shape = SubResource("CapsuleShape3D_pb_RightUpperArm")
 
 [node name="PhysicalBone_RightLowerArm" type="PhysicalBone3D" parent="PlayerModel/GeneralSkeleton/PhysicalBoneSimulator3D" unique_id=1529000216]
-transform = Transform3D(-0.8472059, -0.43275094, -0.3081703, 0.42285863, -0.90044224, 0.10195307, -0.32160977, -0.04393722, 0.9458524, -0.19427939, 0.9704217, -0.09226596)
+transform = Transform3D(-0.84720594, -0.4327509, -0.30817026, 0.42285863, -0.90044224, 0.10195306, -0.32160977, -0.04393719, 0.9458524, -0.19427939, 0.9704217, -0.09226596)
 collision_layer = 0
 joint_type = 5
-joint_offset = Transform3D(1, 3e-05, 4.44e-09, -3e-05, 1, 0.000148, 0, -0.000148, 1, -1.5612555e-07, -0.102920294, 3.0566935e-07)
+joint_offset = Transform3D(1, 3e-05, 4.44e-09, -3e-05, 1, 0.000148, 0, -0.000148, 1, -1.6005572e-07, -0.102920294, 3.0797037e-07)
 joint_rotation = Vector3(-0.000148, 4.44e-09, -3e-05)
-body_offset = Transform3D(1.0000002, -2.9894523e-05, 1.1920929e-07, 2.9915012e-05, 1, -0.00014812127, -1.4901161e-07, 0.00014804304, 1, -2.9206276e-06, 0.102920294, 1.49309635e-05)
+body_offset = Transform3D(1.0000001, -2.9932708e-05, 1.4901161e-07, 2.9946677e-05, 1, -0.00014812872, -1.7881393e-07, 0.00014806539, 1, -2.9206276e-06, 0.102920294, 1.49309635e-05)
 mass = 1.6
 friction = 0.85
 linear_damp = 1.5
@@ -892,12 +894,12 @@ joint_constraints/z/angular_equilibrium_point = 0.0
 shape = SubResource("CapsuleShape3D_pb_RightLowerArm")
 
 [node name="PhysicalBone_LeftUpperLeg" type="PhysicalBone3D" parent="PlayerModel/GeneralSkeleton/PhysicalBoneSimulator3D" unique_id=1529000218]
-transform = Transform3D(-0.8456131, -0.21196254, -0.48990852, -0.16543832, -0.76852274, 0.618064, -0.5075122, 0.6036927, 0.6148062, 0.0027197106, 0.68503726, 0.18234879)
+transform = Transform3D(-0.84561306, -0.21196255, -0.48990858, -0.16543831, -0.76852256, 0.6180641, -0.50751215, 0.6036927, 0.6148061, 0.0027197106, 0.68503726, 0.18234879)
 collision_layer = 0
 joint_type = 5
-joint_offset = Transform3D(1, 0, 0, 0, 0.99963874, -0.026867995, 0, 0.026867995, 0.99963874, -1.1920932e-07, -0.20276426, 1.4808029e-07)
+joint_offset = Transform3D(1, 0, 0, 0, 0.99963856, -0.02686799, 0, 0.02686799, 0.99963856, -1.192093e-07, -0.20276426, 1.6624108e-07)
 joint_rotation = Vector3(0.026871234, 0, 0)
-body_offset = Transform3D(0.9999999, 0, 1.1920929e-07, -2.9802322e-08, 0.9996389, 0.026867628, -2.9802322e-08, -0.026867688, 0.99963903, 1.1920929e-07, 0.20269102, -0.005447954)
+body_offset = Transform3D(1, 0, 8.940697e-08, -2.9802322e-08, 0.9996389, 0.026867628, -2.9802322e-08, -0.026867598, 0.99963915, 1.1920929e-07, 0.20269102, -0.005447954)
 mass = 5.5
 friction = 0.85
 linear_damp = 1.5
@@ -971,12 +973,12 @@ joint_constraints/z/angular_equilibrium_point = 0.0
 shape = SubResource("CapsuleShape3D_pb_LeftUpperLeg")
 
 [node name="PhysicalBone_LeftLowerLeg" type="PhysicalBone3D" parent="PlayerModel/GeneralSkeleton/PhysicalBoneSimulator3D" unique_id=1529000220]
-transform = Transform3D(-0.7536851, 0.2567426, -0.6050141, -0.13277122, -0.96104133, -0.2424283, -0.64368516, -0.102386154, 0.75841045, 0.018690597, 0.30854928, 0.28124785)
+transform = Transform3D(-0.7536851, 0.2567426, -0.605014, -0.13277122, -0.96104133, -0.2424283, -0.64368516, -0.102386154, 0.7584105, 0.018690597, 0.30854928, 0.28124785)
 collision_layer = 0
 joint_type = 5
-joint_offset = Transform3D(-1, 8.31428e-09, -1.5076674e-07, 0, 0.998483, 0.055062987, 1.509958e-07, 0.055062987, -0.998483, 3.4213665e-09, -0.22960402, 3.2037497e-07)
-joint_rotation = Vector3(-0.055090837, -3.1415925, 0)
-body_offset = Transform3D(-1, -1.4901161e-08, 0, 7.450581e-09, 0.9984829, 0.055062838, -2.9802322e-08, 0.055063076, -0.99848294, 0, 0.22925568, 0.012643024)
+joint_offset = Transform3D(-1, 8.314278e-09, -1.5076674e-07, 0, 0.998483, 0.055062976, 1.509958e-07, 0.055062976, -0.998483, 3.4213572e-09, -0.22960405, 3.2037497e-07)
+joint_rotation = Vector3(-0.055090826, -3.1415925, 0)
+body_offset = Transform3D(-1, -1.4901161e-08, -2.9802322e-08, 7.450581e-09, 0.9984829, 0.055062827, -2.9802322e-08, 0.055063076, -0.9984828, 0, 0.22925568, 0.012643024)
 mass = 3.5
 friction = 0.85
 linear_damp = 1.5
@@ -1050,12 +1052,12 @@ joint_constraints/z/angular_equilibrium_point = 0.0
 shape = SubResource("CapsuleShape3D_pb_LeftLowerLeg")
 
 [node name="PhysicalBone_RightUpperLeg" type="PhysicalBone3D" parent="PlayerModel/GeneralSkeleton/PhysicalBoneSimulator3D" unique_id=1529000222]
-transform = Transform3D(-0.49967304, -0.33744723, -0.7977821, 0.2451523, -0.9384344, 0.24339496, -0.83079916, -0.07396023, 0.55163634, -0.12990768, 0.65047586, -0.056087762)
+transform = Transform3D(-0.49967322, -0.33744738, -0.79778194, 0.24515222, -0.9384345, 0.24339513, -0.83079916, -0.07395999, 0.55163646, -0.12990768, 0.65047586, -0.056087762)
 collision_layer = 0
 joint_type = 5
-joint_offset = Transform3D(1, 0, 0, 0, 0.99963874, -0.026867995, 0, 0.026867995, 0.99963874, -8.308926e-09, -0.20276417, 1.9930303e-07)
+joint_offset = Transform3D(1, 0, 0, 0, 0.99963856, -0.02686799, 0, 0.02686799, 0.99963856, -4.0033818e-08, -0.2027642, 2.4819747e-07)
 joint_rotation = Vector3(0.026871234, 0, 0)
-body_offset = Transform3D(1.0000001, -4.0978193e-08, 8.940697e-08, 1.4528632e-07, 0.9996392, 0.026867721, 1.1920929e-07, -0.026867662, 0.9996391, 0, 0.20269102, -0.0054479986)
+body_offset = Transform3D(1.0000002, -1.9744039e-07, -5.9604645e-08, 2.8312206e-07, 0.99963915, 0.02686745, 2.0861626e-07, -0.02686742, 0.9996389, 0, 0.20269102, -0.0054479986)
 mass = 5.5
 friction = 0.85
 linear_damp = 1.5
@@ -1132,8 +1134,8 @@ shape = SubResource("CapsuleShape3D_pb_RightUpperLeg")
 transform = Transform3D(-0.39208943, 0.40434083, -0.82630163, 0.31971788, -0.78233683, -0.5345369, -0.86258125, -0.47376972, 0.17747101, -0.10549148, 0.28056708, -0.17986378)
 collision_layer = 0
 joint_type = 5
-joint_offset = Transform3D(-1, 8.31428e-09, -1.5076674e-07, 0, 0.998483, 0.055062987, 1.509958e-07, 0.055062987, -0.998483, -1.3685486e-08, -0.22960421, 3.1571835e-07)
-joint_rotation = Vector3(-0.055090837, -3.1415925, 0)
+joint_offset = Transform3D(-1, 8.314278e-09, -1.5076674e-07, 0, 0.998483, 0.055062976, 1.509958e-07, 0.055062976, -0.998483, -1.3685486e-08, -0.22960421, 3.1571835e-07)
+joint_rotation = Vector3(-0.055090826, -3.1415925, 0)
 body_offset = Transform3D(-1.0000001, 5.9604645e-08, -2.9802322e-08, 0, 0.998483, 0.05506324, -2.9802322e-08, 0.055062927, -0.9984829, 0, 0.22925588, 0.0126429945)
 mass = 3.5
 friction = 0.85

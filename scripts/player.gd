@@ -1,5 +1,8 @@
 extends CharacterBody3D
 
+const _LighterScene: PackedScene = preload("res://models/props/a_lighter.glb")
+const _LighterArmModifierScript = preload("res://scripts/lighter_arm_modifier_3d.gd")
+
 @export_group("Ruch")
 @export var speed: float = 2.2
 @export var run_speed: float = 4.2
@@ -84,6 +87,27 @@ extends CharacterBody3D
 @export_range(0.0, 1.0, 0.05) var death_blood_amount: float = 0.68
 @export var blood_test_key: Key = KEY_B
 @export var shower_blood_wash_rate: float = 0.16
+
+@export_group("Zapalniczka")
+@export var lighter_key: Key = KEY_Q
+@export var lighter_light_color: Color = Color(1.0, 0.62, 0.25, 1.0)
+@export var lighter_energy: float = 2.2
+@export var lighter_omni_range: float = 6.8
+@export var lighter_flick_sound: AudioStream
+@export var lighter_audio_volume_db: float = -12.0
+
+@export_group("Lighter Setup")
+@export var lighter_hand_target_offset: Vector3 = Vector3(0.18, 0.0, -0.32)
+@export var lighter_crouch_target_offset: Vector3 = Vector3(0.0, 0.08, 0.08)
+@export var lighter_elbow_pole_standing: Vector3 = Vector3(0.45, -0.85, 0.30)
+@export var lighter_elbow_pole_crouch: Vector3 = Vector3(0.65, -0.55, 0.45)
+@export var elbow_test_key: Key = KEY_P
+@export var lighter_offset: Vector3 = Vector3(0.02, 0.07, 0.02)
+@export var lighter_rotation: Vector3 = Vector3(90.0, 30.0, -60.0)
+@export var lighter_scale: float = 0.012
+@export var flame_offset: Vector3 = Vector3(0.0, 0.038, -0.01)
+@export_range(0.0, 1.0, 0.05) var hand_lock_weight: float = 1.0
+@export_range(0.0, 45.0, 1.0) var hand_max_tilt_deg: float = 10.0
 
 @export_group("Kałuża krwi przy śmierci")
 @export var blood_puddle_texture: Texture2D
@@ -223,6 +247,20 @@ var _manual_blood_amount: float = 0.0
 var _is_sleeping_transition: bool = false
 var _sleep_seq_tween: Tween
 var _blood_puddle_tween: Tween
+var _lighter_on: bool = false
+var _lighter_rig: Node3D
+var _lighter_model: Node3D
+var _lighter_mesh: Node3D
+var _lighter_target: Node3D
+var _lighter_arm_mod: SkeletonModifier3D
+var _lighter_flame: GPUParticles3D
+var _lighter_light: OmniLight3D
+var _lighter_audio: AudioStreamPlayer
+var _lighter_fade_tween: Tween
+var _lighter_base_energy_factor: float = 0.0
+var _lighter_crouch_blend: float = 0.0
+var _elbow_preset_idx: int = 0
+var _lighter_time: float = 0.0
 var collected_cards: Array[Dictionary] = []
 var spawn_transform: Transform3D = Transform3D.IDENTITY
 var _is_respawning: bool = false
@@ -334,6 +372,7 @@ func _ready() -> void:
 		if _idle_anim != &"":
 			anim_player.play(_idle_anim)
 	_setup_footstep_audio()
+	_setup_lighter()
 	_setup_foot_rays()
 	_setup_interact_ray()
 	_setup_blood_puddle()
@@ -567,6 +606,13 @@ func _update_anim_test_label() -> void:
 	var idle_line := "Idle: %s (%d/%d)" % [idle_name, idle_pos, idle_variants.size()]
 	if _is_transitioning_to_idle:
 		idle_line = "Idle: %s (4->2)" % String(_action_to_idle_anim)
+	if _lighter_on:
+		var p_show := lighter_elbow_pole_crouch if is_crouching else lighter_elbow_pole_standing
+		idle_line += "\n[P] Pole(%s): (%.2f, %.2f, %.2f) | CrouchOff: (%.2f, %.2f, %.2f)" % [
+			"crouch" if is_crouching else "stand",
+			p_show.x, p_show.y, p_show.z,
+			lighter_crouch_target_offset.x, lighter_crouch_target_offset.y, lighter_crouch_target_offset.z
+		]
 	if foot_status_row != null and foot_status_label != null:
 		if anim_test_label.text != idle_line:
 			anim_test_label.text = idle_line
@@ -1374,6 +1420,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_cycle_foot_test_mode()
 		elif not is_dead and blood_test_key != KEY_NONE and event.physical_keycode == blood_test_key:
 			_cycle_test_blood()
+		elif not is_dead and not _is_waking_intro and lighter_key != KEY_NONE and event.physical_keycode == lighter_key:
+			toggle_lighter()
+			get_viewport().set_input_as_handled()
+		elif not is_dead and _lighter_on and elbow_test_key != KEY_NONE and event.physical_keycode == elbow_test_key:
+			_cycle_elbow_pole_preset()
+			get_viewport().set_input_as_handled()
 		elif not is_dead and event.physical_keycode == KEY_E:
 			if _camera_mode == CameraMode.FPP and not _is_talk_area_blocking() and _current_interactable != null:
 				_current_interactable.call("interact", self)
@@ -1449,6 +1501,7 @@ func _process(delta: float) -> void:
 		fpp_camera.position = _fpp_camera_base_pos + Vector3(_bob_offset.x, _bob_offset.y, _run_cam_z_offset)
 	_update_interaction_detection()
 	_update_shower_blood_wash(delta)
+	_update_lighter(delta)
 	_update_anim_test_label()
 	_update_debug_angle_label()
 	_update_eye_target()
@@ -2079,6 +2132,244 @@ func _cycle_test_blood() -> void:
 		_manual_blood_amount = 0.0
 	set_clothing_blood(_manual_blood_amount)
 	print("[Player] Krew (ubrania/skóra): %.2f" % _manual_blood_amount)
+
+
+func _setup_lighter() -> void:
+	var attach: Node3D = fpp_camera if fpp_camera != null else head
+	if attach == null:
+		return
+
+	# Cel dla prawej dłoni gracza w FPP (top_level = true, żeby przycięty pitch nie był nadpisywany przez FPPCamera).
+	_lighter_target = Node3D.new()
+	_lighter_target.name = "LighterHandTarget"
+	_lighter_target.top_level = true
+	_lighter_target.position = lighter_hand_target_offset
+	attach.add_child(_lighter_target)
+
+	var parent_node: Node3D = attach
+	var hand_bone_name := ""
+	if skeleton != null:
+		if skeleton.find_bone("RightHand") >= 0:
+			hand_bone_name = "RightHand"
+		elif skeleton.find_bone("J_Bip_R_Hand") >= 0:
+			hand_bone_name = "J_Bip_R_Hand"
+	if skeleton != null and hand_bone_name != "":
+		var bone_att := skeleton.get_node_or_null("HandHolder") as BoneAttachment3D
+		if bone_att == null:
+			bone_att = BoneAttachment3D.new()
+			bone_att.name = "HandHolder"
+			bone_att.bone_name = hand_bone_name
+			skeleton.add_child(bone_att)
+		parent_node = bone_att
+
+		_lighter_arm_mod = SkeletonModifier3D.new()
+		_lighter_arm_mod.name = "LighterArmModifier3D"
+		_lighter_arm_mod.set_script(_LighterArmModifierScript)
+		_lighter_arm_mod.set("target_node", _lighter_target)
+		_lighter_arm_mod.set("pole_ref_node", self)
+		_lighter_arm_mod.influence = 0.0
+		_lighter_arm_mod.active = true
+		skeleton.add_child(_lighter_arm_mod)
+
+	_lighter_rig = Node3D.new()
+	_lighter_rig.name = "LighterRig"
+	# Klasyczne podpięcie jako dziecko HandHolder — dziedziczy pozycję i obrót dłoni w każdej pozie.
+	_lighter_rig.top_level = false
+	_lighter_rig.position = lighter_offset
+	_lighter_rig.rotation_degrees = lighter_rotation
+	_lighter_rig.visible = false
+	parent_node.add_child(_lighter_rig)
+
+	# Węzeł LighterModel (skala 1.0, żeby cząsteczki płomienia nie malały przy zmianie lighter_scale).
+	_lighter_model = Node3D.new()
+	_lighter_model.name = "LighterModel"
+	_lighter_rig.add_child(_lighter_model)
+
+	# Gotowy model zapalniczki res://models/props/a_lighter.glb (skala 0.012 ≈ 6.1 cm wysokości).
+	_lighter_mesh = _LighterScene.instantiate() as Node3D
+	if _lighter_mesh != null:
+		_lighter_mesh.name = "LighterGLB"
+		_lighter_mesh.scale = Vector3.ONE * lighter_scale
+		_lighter_mesh.visible = true
+		for mi in _lighter_mesh.find_children("*", "MeshInstance3D", true, false):
+			var mesh_node := mi as MeshInstance3D
+			mesh_node.layers = 1
+			mesh_node.visible = (String(mesh_node.name) != "Plane")
+			mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_lighter_model.add_child(_lighter_mesh)
+
+	# Mały płomień (GPUParticles3D) jako dziecko LighterModel — local_coords = false + pionowy kierunek w świecie.
+	_lighter_flame = GPUParticles3D.new()
+	_lighter_flame.name = "LighterFlame"
+	_lighter_flame.position = flame_offset
+	_lighter_flame.local_coords = false
+	_lighter_flame.emitting = false
+	_lighter_flame.amount = 14
+	_lighter_flame.lifetime = 0.26
+	var pmat := ParticleProcessMaterial.new()
+	pmat.direction = Vector3(0.0, 1.0, 0.0)
+	pmat.spread = 8.0
+	pmat.initial_velocity_min = 0.14
+	pmat.initial_velocity_max = 0.22
+	pmat.gravity = Vector3(0.0, 0.65, 0.0)
+	pmat.scale_min = 0.6
+	pmat.scale_max = 1.15
+	_lighter_flame.process_material = pmat
+	var flame_mesh := SphereMesh.new()
+	flame_mesh.radius = 0.009
+	flame_mesh.height = 0.022
+	var flame_mat := StandardMaterial3D.new()
+	flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flame_mat.albedo_color = Color(1.0, 0.72, 0.22, 0.88)
+	flame_mesh.material = flame_mat
+	_lighter_flame.draw_pass_1 = flame_mesh
+	_lighter_model.add_child(_lighter_flame)
+
+	# Ciepłe źródło światła zapalniczki jako dziecko LighterModel tuż nad knotem.
+	_lighter_light = OmniLight3D.new()
+	_lighter_light.name = "LighterLight"
+	_lighter_light.position = flame_offset + Vector3(0.0, 0.036, 0.0)
+	_lighter_light.light_color = lighter_light_color
+	_lighter_light.light_energy = 0.0
+	_lighter_light.omni_range = lighter_omni_range
+	_lighter_light.omni_attenuation = 1.4
+	_lighter_light.shadow_enabled = true
+	_lighter_light.shadow_bias = 0.02
+	_lighter_model.add_child(_lighter_light)
+
+	_lighter_audio = AudioStreamPlayer.new()
+	_lighter_audio.name = "LighterAudio"
+	_lighter_audio.bus = &"SFX"
+	_lighter_audio.volume_db = lighter_audio_volume_db
+	if lighter_flick_sound == null:
+		lighter_flick_sound = _create_lighter_flick_sfx()
+	_lighter_audio.stream = lighter_flick_sound
+	add_child(_lighter_audio)
+
+
+func toggle_lighter() -> void:
+	set_lighter_on(not _lighter_on)
+
+
+func set_lighter_on(on: bool) -> void:
+	if _lighter_rig == null:
+		return
+	_lighter_on = on
+	if _lighter_audio != null and _lighter_audio.stream != null:
+		_lighter_audio.pitch_scale = randf_range(0.95, 1.06) if on else randf_range(0.82, 0.90)
+		_lighter_audio.play()
+	if _lighter_fade_tween and _lighter_fade_tween.is_valid():
+		_lighter_fade_tween.kill()
+	if on:
+		_lighter_rig.visible = true
+		if _lighter_flame != null:
+			_lighter_flame.emitting = true
+		_lighter_fade_tween = create_tween()
+		_lighter_fade_tween.parallel().tween_property(self, "_lighter_base_energy_factor", 1.0, 0.14)
+		if _lighter_arm_mod != null:
+			_lighter_fade_tween.parallel().tween_property(_lighter_arm_mod, "influence", 1.0, 0.22)
+	else:
+		if _lighter_flame != null:
+			_lighter_flame.emitting = false
+		_lighter_fade_tween = create_tween()
+		_lighter_fade_tween.parallel().tween_property(self, "_lighter_base_energy_factor", 0.0, 0.18)
+		if _lighter_arm_mod != null:
+			_lighter_fade_tween.parallel().tween_property(_lighter_arm_mod, "influence", 0.0, 0.24)
+		_lighter_fade_tween.tween_callback(func():
+			if not _lighter_on and _lighter_rig != null:
+				_lighter_rig.visible = false
+		)
+
+
+func _update_lighter(delta: float) -> void:
+	if _lighter_rig == null or _lighter_light == null:
+		return
+	if is_dead and _lighter_on:
+		set_lighter_on(false)
+	var active := _lighter_on or _lighter_base_energy_factor > 0.01
+	_lighter_rig.visible = active
+	if _lighter_arm_mod != null:
+		_lighter_arm_mod.set("hand_lock_weight", hand_lock_weight)
+		_lighter_arm_mod.set("hand_max_tilt_deg", hand_max_tilt_deg)
+		var eff_pole := lighter_elbow_pole_standing.lerp(lighter_elbow_pole_crouch, _lighter_crouch_blend)
+		_lighter_arm_mod.set("elbow_pole_local", eff_pole)
+	_lighter_crouch_blend = move_toward(_lighter_crouch_blend, 1.0 if is_crouching else 0.0, delta * 8.0)
+	if _lighter_target != null and head != null:
+		# Przy kucaniu przybliż cel bliżej barku, żeby 2-kościowe IK nie wykręcało ramienia na limicie zasięgu.
+		var cam_ref: Node3D = fpp_camera if fpp_camera != null else head
+		var eff_offset := lighter_hand_target_offset + lighter_crouch_target_offset * _lighter_crouch_blend
+		_lighter_target.global_position = cam_ref.to_global(eff_offset)
+		_lighter_target.global_basis = cam_ref.global_transform.basis
+	# Zapamiętuj bazową pozę prawej ręki wyłącznie podczas spokojnego idle (przed zapaleniem).
+	if not _lighter_on and _lighter_arm_mod != null and skeleton != null and is_on_floor() and not is_crouching:
+		if Vector2(velocity.x, velocity.z).length() < 0.08 and _lighter_arm_mod.has_method("capture_idle_pose"):
+			_lighter_arm_mod.call("capture_idle_pose", skeleton)
+	if active:
+		# Lokalne ustawienie wewnątrz HandHolder — dziedziczy pozycję i obrót dłoni w każdej pozie.
+		_lighter_rig.position = lighter_offset
+		_lighter_rig.rotation_degrees = lighter_rotation
+		if _lighter_mesh != null:
+			_lighter_mesh.scale = Vector3.ONE * lighter_scale
+		if _lighter_flame != null:
+			_lighter_flame.position = flame_offset
+			_lighter_flame.global_basis = Basis.IDENTITY
+		_lighter_light.position = flame_offset + Vector3(0.0, 0.036, 0.0)
+	if _lighter_base_energy_factor <= 0.001:
+		_lighter_light.light_energy = 0.0
+		return
+	_lighter_time += delta
+	var flicker := 1.0 + sin(_lighter_time * 13.7) * 0.12 + sin(_lighter_time * 29.3) * 0.07
+	_lighter_light.light_color = lighter_light_color
+	_lighter_light.omni_range = lighter_omni_range
+	_lighter_light.light_energy = lighter_energy * _lighter_base_energy_factor * flicker
+
+
+func _create_lighter_flick_sfx() -> AudioStreamWAV:
+	var sample_rate := 44100
+	var duration := 0.14
+	var sample_count := int(sample_rate * duration)
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6161
+	var p := 0.0
+	var lp := 0.0
+	var max_abs := 0.0001
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var dt := 1.0 / float(sample_rate)
+		p += TAU * 2850.0 * dt
+		# Metaliczny klik krzesiwa na początku + krótkie syknięcie gazu.
+		var click := sin(p) * exp(-t * 160.0) * 0.75
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.35)
+		var puff := lp * exp(-maxf(t - 0.025, 0.0) * 32.0) * (0.45 if t >= 0.02 else 0.0)
+		var val := click + puff
+		samples[i] = val
+		max_abs = maxf(max_abs, absf(val))
+	return _encode_mono_wav(samples, sample_rate, 0.85 / max_abs)
+
+
+func _cycle_elbow_pole_preset() -> void:
+	const PRESETS: Array[Vector3] = [
+		Vector3(0.65, -0.55, 0.45), # domyślny (kucanie)
+		Vector3(0.90, -0.30, 0.35), # szerzej w prawo
+		Vector3(0.45, -0.85, 0.30), # niżej (jak stanie)
+		Vector3(0.55, -0.20, 0.80), # mocniej do tyłu
+		Vector3(0.25, -0.60, 0.65), # bliżej ciała i do tyłu
+	]
+	_elbow_preset_idx = (_elbow_preset_idx + 1) % PRESETS.size()
+	var chosen := PRESETS[_elbow_preset_idx]
+	if is_crouching:
+		lighter_elbow_pole_crouch = chosen
+		print("[Lighter Pole][Crouch %d/%d] lighter_elbow_pole_crouch=%s | lighter_crouch_target_offset=%s" % [
+			_elbow_preset_idx + 1, PRESETS.size(), str(lighter_elbow_pole_crouch), str(lighter_crouch_target_offset)
+		])
+	else:
+		lighter_elbow_pole_standing = chosen
+		print("[Lighter Pole][Stand %d/%d] lighter_elbow_pole_standing=%s | lighter_hand_target_offset=%s" % [
+			_elbow_preset_idx + 1, PRESETS.size(), str(lighter_elbow_pole_standing), str(lighter_hand_target_offset)
+		])
 
 
 func _update_shower_blood_wash(delta: float) -> void:
